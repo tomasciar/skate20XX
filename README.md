@@ -2,7 +2,13 @@
 
 An endless downhill skateboarding game for the browser. Pick a rider and a deck, then drop in. Gravity supplies the speed. You decide whether to follow the road, take a rooftop shortcut, or spend the next block on a rail.
 
-**[Play skate20XX](https://skate20xx.com/)** · [Spot guide](#spot-guide) · [Trick book](#trick-book) · [Keyboard controls](#keyboard-controls) · [Gallery](#gallery)
+**[Play skate20XX](https://skate20xx.com/)** · [First run](#first-run) · [Spot guide](#spot-guide) · [Trick book](#trick-book) · [Keyboard controls](#keyboard-controls) · [Gallery](#gallery)
+
+## First run
+
+Choose **Try the tutorial** beneath **Drop in** to learn on either course, on wheels or on snow. Push off, carve both ways, and slide to scrub speed before you pop an ollie and land your first kickflip. You ride at **60% of normal forward speed**, with more room to land.
+
+Once you stick the kickflip, keep cruising in easy mode, go full speed, or take the **extended tutorial**. It takes you from balancing a manual to landing a frontflip or backflip and linking two board tricks in one jump. You can replay either tutorial from its finish screen.
 
 ## Spot guide
 
