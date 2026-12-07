@@ -3,7 +3,7 @@ import type { Object3D } from 'three';
 
 export type RideMode='skate'|'snowboard';
 export const MODE_STORAGE_KEY=loadoutStoragePrefix + '.rideMode';
-export const MODE_TITLES:Record<RideMode,string>={skate:'skate20XX',snowboard:'Snow 20XX'};
+export const MODE_TITLES:Record<RideMode,string>={skate:'skate20XX',snowboard:'snow20XX'};
 type ModeStorage=Pick<Storage,'getItem'|'setItem'>;
 export function isRideMode(value:unknown):value is RideMode {return value==='skate' || value==='snowboard';}
 export function loadRideMode(storage?:ModeStorage):RideMode {

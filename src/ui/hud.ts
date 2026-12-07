@@ -92,7 +92,7 @@ export function createHud() {
   function setMode(mode:RideMode) {
     const title=MODE_TITLES[mode];document.title=title;
     document.querySelector('.wordmark')!.setAttribute('aria-label', title);
-    document.getElementById('wordmark-base')!.textContent = mode === 'skate' ? 'skate' : 'Snow';
+    document.getElementById('wordmark-base')!.textContent = mode === 'skate' ? 'skate' : 'snow';
   }
   return { update, newRun, setMode, setScore, setPoints, clearPoints };
 }

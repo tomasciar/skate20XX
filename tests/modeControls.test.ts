@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadRideMode,saveRideMode,MODE_STORAGE_KEY} from '../src/mode.ts';
+import {createHud} from '../src/ui/hud.ts';
 import {createModeControls} from '../src/ui/modes.ts';
 
 test('mode preferences persist, validate old values, and tolerate blocked storage',()=>{
@@ -36,5 +37,24 @@ test('mode buttons update selection, theme and saved preference once while keepi
   } finally {
     if(oldDocument)globalThis.document=oldDocument;else delete (globalThis as Record<string,unknown>).document;
     if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete (globalThis as Record<string,unknown>).localStorage;
+  }
+});
+
+test('the snowboard wordmark and tab title match across mode switches',()=>{
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'document');
+  const base={textContent:''},wordmark={label:'',setAttribute(key:string,value:string){if(key==='aria-label')this.label=value;}};
+  const page={title:'',getElementById:(id:string)=>id==='wordmark-base'?base:null,querySelector:()=>wordmark};
+  Object.defineProperty(globalThis,'document',{value:page,configurable:true});
+  try {
+    const hud=createHud();
+    for(const [mode,name,title] of [['snowboard','snow','snow20XX'],['skate','skate','skate20XX'],['snowboard','snow','snow20XX']] as const){
+      hud.setMode(mode);
+      assert.equal(base.textContent,name);
+      assert.equal(page.title,title);
+      assert.equal(wordmark.label,title);
+    }
+  } finally {
+    if(previous)Object.defineProperty(globalThis,'document',previous);
+    else Reflect.deleteProperty(globalThis,'document');
   }
 });
