@@ -50,3 +50,20 @@ test('tied flannel follows Bam into a crash and clears with his loose denim when
   assert.equal(visual.root.getObjectByName(garment),flannel);
   assert.equal((visual.root.getObjectByName('shin-1') as THREE.Mesh).geometry,jeans);
 });
+
+test('Tony’s eyes and smile stay on the visible side of the sculpted face', () => {
+  const rider=createSkaterVisual('skate','tony-stock','ramp-yellow');
+  const face=rider.root.getObjectByName('character-head-tony-stock')!.clone(true);
+  face.updateMatrixWorld(true);
+  const front=new THREE.Vector3(0,0,1);
+  function sample(x:number,y:number) {
+    const hit=new THREE.Raycaster(new THREE.Vector3(x,y,-.4),front).intersectObject(face,true)[0];
+    assert.ok(hit?.face);
+    const colors=(hit.object as THREE.Mesh).geometry.getAttribute('color');
+    return {z:hit.point.z,color:new THREE.Color().fromBufferAttribute(colors,hit.face.a).getHex()};
+  }
+  assert.equal(sample(-.03055,.0094).color,0x2c2524);
+  assert.equal(sample(.03055,.012).color,0x2c2524);
+  assert.equal(sample(0,-.067).color,0xefdebf);
+  assert.ok(sample(0,-.035).z < sample(0,.020).z - .020, 'the bridge projects in profile');
+});

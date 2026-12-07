@@ -32,6 +32,7 @@ export function addClassicLook(context:CharacterLookContext,id:ClassicRider) {
   for(const side of [-1,1]) {
     oval(group,skin,side*0.086,-0.005,0,0.017,0.025,0.015);
     oval(group,material(0xb87863),side*0.098,-0.005,-0.001,0.003,0.013,0.008);
+    oval(group,skin,side*.098,-.005,-.007,.003,.005,.003);
     {
       const cx=side*(id==='girl'?.033:.035),cy=id==='girl'?.001:-.002;
       const outline=material(0x73533f),iris=material(id==='girl'?0x49705d:0x70523b);
@@ -40,6 +41,10 @@ export function addClassicLook(context:CharacterLookContext,id:ClassicRider) {
       const eyeOval=(mat:THREE.Material,rx:number,ry:number,offset:number,x=cx,y=cy)=>faceMark(mat,Array.from({length:12},(_,i)=>[x+Math.cos(i/12*Math.PI*2)*rx,y+Math.sin(i/12*Math.PI*2)*ry] as const),offset);
       faceMark(outline,eyeShape(.020,.0155),.0014);
       faceMark(white,eyeShape(.017,.0118),.0022);
+      // The soft lower lid turns with the cheek; the helmet shadow leaves the iris clear.
+      const lid=(x:number,y:number)=>[cx+side*x,cy+y] as const;
+      faceMark(material(id==='boy'?0xae8268:0xb38a73),
+        [lid(-.008,-.006),lid(.001,-.008),lid(.011,-.0068),lid(.017,-.004),lid(.010,-.0078),lid(0,-.0088)],.00145);
       eyeOval(iris,.006,.0061,.003);
       eyeOval(ink,.0035,.005,.0037);
       eyeOval(white,.0018,.0018,.0042,cx-.0015,cy+.0033);
@@ -55,11 +60,13 @@ export function addClassicLook(context:CharacterLookContext,id:ClassicRider) {
   {
     // A continuous bridge and alae join the cheek plane at the outer edges.
     const vertices:number[]=[],indices:number[]=[];
-    const rings=[[.012,.007,.002],[-.004,.009,.005],[-.021,.011,.013],[-.031,.016,.017],[-.035,.017,.011],[-.039,.008,.001]];
+    const rings=[[.023,.009,0],[.010,.012,.002],[-.004,.014,.005],[-.021,.016,.013],
+      [-.030,.020,id==='boy'?.019:.015],[-.035,.020,.010],[-.039,.011,0]];
     for(const [i,[y,w,d]] of rings.entries()) {
       for(let j=0;j<=10;j++) {
         const t=j/5-1,x=t*w*(id==='girl'?.9:1);
-        vertices.push(x,y,faceSurface(x,y)-.0007-d*(1-t*t)**1.4);
+        const wing=i===5?.0045*Math.sin(t*Math.PI)**2:0;
+        vertices.push(x,y,faceSurface(x,y)-.00045-d*(1-t*t)**1.9-wing);
         if(j<10 && i<rings.length-1) {
           const n=i*11+j;indices.push(n,n+1,n+11,n+11,n+1,n+12);
         }
