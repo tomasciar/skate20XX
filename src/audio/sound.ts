@@ -85,11 +85,12 @@ export function rideMix(state: RideAudioState, mode: RideMode = 'skate') {
   // Let the wheel loop settle at its cruising pitch around 21 displayed mph.
   const cruiseSpeed = Math.min(speed, 0.36);
   const road = movingOnGround ? Math.sqrt(speed) : 0;
+  const windGain = 0.52, boardGain = 0.56;
   // Airflow follows travel. Only the snow brushing the board depends on contact.
-  const wind = state.bail ? 0 : Math.sqrt(cruiseSpeed) * .105;
+  const wind = state.bail ? 0 : Math.sqrt(cruiseSpeed) * .105 * windGain;
   return {
-    roll: mode === 'skate' ? Math.min(.16, .32 * road) : 0,
-    wind: mode === 'snowboard' ? wind + road * .055 : wind,
+    roll: mode === 'skate' ? Math.min(.16, .32 * road) * boardGain : 0,
+    wind: mode === 'snowboard' ? wind + road * .055 * boardGain : wind,
     grind: state.grinding && !state.bail ? 0.12 + speed * 0.10 : 0,
     skid: state.speed > 2 ? road * ((state.braking ? 0.10 : 0) + Math.min(1, Math.abs(state.steer)) * 0.02) : 0,
     speed, cruiseSpeed,
