@@ -43,7 +43,7 @@ For private development, clone the companion repository as `../skate20XX-dlc` an
 
 Use **Course** on the start or pause screen to select **New York City** or **Classic downhill**. Changing courses starts a fresh run. A link ending in `?course=nyc` opens the city directly.
 
-The private invitation build uses the `editions/ramp` pack from the companion repository. Run `npm run preview:ramp` for a local password-protected preview or `npm run test:ramp` for the combined checks. The private pack’s README includes hosting instructions.
+The optional Ramp build uses the `editions/ramp` pack from the companion repository. Run `npm run preview:ramp` and open `http://127.0.0.1:8787/ramp/` for the guest edition. The regular game is at `/` on the same server. Run `npm run test:ramp` for the guest checks. The pack’s README includes hosting instructions.
 
 Switching tabs or losing window focus pauses the game and clears held keys.
 

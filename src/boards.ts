@@ -1,5 +1,5 @@
 import {editionBoards,paintEditionBoard,boardShapeId} from './boardEdition.ts';
-import { readGameValue } from './storage.ts';
+import { loadoutStoragePrefix, readGameValue } from './storage.ts';
 import * as THREE from 'three';
 
 export type BoardBrush={
@@ -18,7 +18,7 @@ export const BOARD_STYLES=[
   ...editionBoards,
 ] as const;
 export type BoardStyleId=(typeof BOARD_STYLES)[number]['id'];
-export const BOARD_STYLE_STORAGE_KEY='skate20XX.boardStyle';
+export const BOARD_STYLE_STORAGE_KEY=loadoutStoragePrefix + '.boardStyle';
 type StorageLike=Pick<Storage,'getItem'|'setItem'>;
 export function isBoardStyleId(value:unknown):value is BoardStyleId{return BOARD_STYLES.some(style=>style.id===value);}
 export function loadBoardStyle(storage?:StorageLike, fallback:BoardStyleId='classic'):BoardStyleId {

@@ -6,6 +6,7 @@ export type EditionSettings = {
   course: CourseStyle;
   rider: CharacterId;
   board: BoardStyleId;
+  loadoutStoragePrefix?: string;
   name?: string;
   accent?: string;
   timeTrial?: { name: string; metres: number; seconds: number };

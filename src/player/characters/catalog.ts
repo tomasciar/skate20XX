@@ -1,4 +1,4 @@
-import { readGameValue } from '../../storage.ts';
+import { loadoutStoragePrefix, readGameValue } from '../../storage.ts';
 import type {RideMode} from '../../mode.ts';
 
 import {editionRiders,editionPalettes,editionBuilds} from './edition.ts';
@@ -11,7 +11,7 @@ export const CHARACTERS=[
   ...editionRiders,
 ] as const;
 export type CharacterId=(typeof CHARACTERS)[number]['id'];
-export const CHARACTER_STORAGE_KEY='skate20XX.character';
+export const CHARACTER_STORAGE_KEY=loadoutStoragePrefix + '.character';
 type StorageLike=Pick<Storage,'getItem'|'setItem'>;
 export function isCharacterId(value:unknown):value is CharacterId {return CHARACTERS.some(character=>character.id===value);}
 export function loadCharacter(storage?:StorageLike, fallback:CharacterId='boy'):CharacterId {

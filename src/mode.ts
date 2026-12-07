@@ -1,8 +1,8 @@
-import { readGameValue } from './storage.ts';
+import { loadoutStoragePrefix, readGameValue } from './storage.ts';
 import type { Object3D } from 'three';
 
 export type RideMode='skate'|'snowboard';
-export const MODE_STORAGE_KEY='skate20XX.rideMode';
+export const MODE_STORAGE_KEY=loadoutStoragePrefix + '.rideMode';
 export const MODE_TITLES:Record<RideMode,string>={skate:'skate20XX',snowboard:'SNOW5'};
 type ModeStorage=Pick<Storage,'getItem'|'setItem'>;
 export function isRideMode(value:unknown):value is RideMode {return value==='skate' || value==='snowboard';}

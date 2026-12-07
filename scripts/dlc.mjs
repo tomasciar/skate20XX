@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -13,7 +13,7 @@ const command = process.argv[2];
 const edition = process.argv[3] ?? 'dlc';
 if (!['dlc', 'ramp'].includes(edition)) throw Error('Unknown private edition.');
 const pack = checkout && (edition === 'dlc' ? checkout : join(checkout, 'editions', edition));
-if (edition === 'ramp' && command === 'dev') throw Error('Use npm run preview:ramp for the protected preview.');
+if (edition === 'ramp' && command === 'dev') throw Error('Use npm run preview:ramp to preview both URLs.');
 if (!['dev', 'build', 'test'].includes(command)) throw Error('Expected dev, build, or test.');
 if (!pack || !existsSync(join(pack, 'src/player/characters/edition.ts'))) {
   throw Error(`Missing ${edition} content. Check the private DLC branch and SKATE_DLC_DIR.`);
@@ -37,7 +37,6 @@ for (const folder of ['src', 'tests', 'scripts', 'docs', 'public']) {
   linkTree(join(game, folder), join(view, folder));
   if (existsSync(join(pack, folder))) linkTree(join(pack, folder), join(view, folder));
 }
-if (edition === 'ramp' && command === 'test') linkTree(join(pack, 'hosting'), join(view, 'hosting'));
 for (const file of ['index.html', 'tsconfig.json', 'package.json', 'node_modules']) {
   symlinkSync(join(game, file), join(view, file));
 }
@@ -63,9 +62,16 @@ if (command === 'test') {
   run(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main', '--experimental-strip-types', '--test',
     ...files.map(file => join(view, 'tests', file))]);
 } else if (command === 'build') {
-  run(join(game, 'node_modules/.bin/tsc'), ['--project', join(view, 'tsconfig.json')]);
-  await build({ ...config, build: { outDir: join(local, 'dist-' + edition), emptyOutDir: true } });
-  if (edition === 'ramp') cpSync(join(pack, 'hosting'), join(local, 'ramp-worker'), { recursive: true });
+  const tsc = join(game, 'node_modules/.bin/tsc');
+  const output = join(local, 'dist-' + edition);
+  run(tsc, ['--project', join(view, 'tsconfig.json')]);
+  if (edition === 'ramp') {
+    run(tsc, ['--project', join(game, 'tsconfig.json')]);
+    await build({ root: game, build: { outDir: output, emptyOutDir: true } });
+    await build({ ...config, base: '/ramp/', build: { outDir: join(output, 'ramp'), emptyOutDir: true } });
+  } else {
+    await build({ ...config, build: { outDir: output, emptyOutDir: true } });
+  }
 } else {
   const server = await createServer(config);
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => {

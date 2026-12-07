@@ -21,7 +21,7 @@
     "test:dlc": "node scripts/dlc.mjs test",
     "build:ramp": "node scripts/dlc.mjs build ramp",
     "test:ramp": "node scripts/dlc.mjs test ramp",
-    "preview:ramp": "npm run build:ramp && node scripts/previewInvite.mjs"
+    "preview:ramp": "npm run build:ramp && wrangler dev --local --ip 127.0.0.1 --port 8787 --assets .local/dist-ramp"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
