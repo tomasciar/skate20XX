@@ -11,5 +11,4 @@ export type EditionSettings = {
   accent?: string;
   boost?: { paint: number; trail: number; core: number };
   bootLeather?: number;
-  timeTrial?: { name: string; metres: number; seconds: number };
 };

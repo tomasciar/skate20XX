@@ -52,7 +52,7 @@ export type RampWorld = {
   renderProps?:(alpha:number)=>void;
 };
 
-export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{startPlatform?:boolean;mode?:RideMode;course?:CourseStyle;finishAt?:number}={}): RampWorld {
+export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{startPlatform?:boolean;mode?:RideMode;course?:CourseStyle}={}): RampWorld {
   let mode=options.mode ?? 'skate';
   const appearance=createWorldAppearance(seasonForRideMode(mode));
   const angle = (RAMP.angleDeg * Math.PI) / 180;
@@ -132,7 +132,7 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
     chunks.set(index, chunk);
 
     const {coneMeshes,shadows,train}=yield* buildChunkContent({
-      index,course:options.course,finishAt:options.finishAt,root,angle,sunOnHill,asphaltMaterial,mats,startPlatform:options.startPlatform!==false,rails:chunk.rails,
+      index,course:options.course,root,angle,sunOnHill,asphaltMaterial,mats,startPlatform:options.startPlatform!==false,rails:chunk.rails,
     });
 
     yield;

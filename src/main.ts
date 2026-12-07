@@ -1,8 +1,6 @@
 import "./style.css";
 import { gameEdition } from './gameEdition';
 import { setupCourseMenu } from './ui/courseMenu';
-import { createTimeTrial } from './timeTrial';
-import { metres, worldUnits } from './units';
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { basePixelRatio, createRenderQuality } from "./renderQuality";
@@ -42,15 +40,6 @@ async function main() {
   let running = false;
   const menu = createSessionMenu(startSession, pause);
   const course = setupCourseMenu(gameEdition);
-  const trial = course === 'nyc' ? gameEdition.timeTrial : undefined;
-  const timeTrial = trial && createTimeTrial(trial);
-  const timer = document.getElementById('time-trial')!;
-  if (trial) {
-    const goal = document.getElementById('trial-goal')!;
-    goal.textContent = `${trial.name} · ${trial.metres} m in ${trial.seconds} seconds`;
-    goal.hidden = false;
-    timer.hidden = false;
-  }
   await RAPIER.init();
 
   const canvas = document.getElementById("game") as HTMLCanvasElement;
@@ -94,7 +83,7 @@ async function main() {
   const fixedDt = 1 / 120;
   world.timestep = fixedDt;
 
-  const ramp = createRamp(scene, world,{mode,course,finishAt:trial && worldUnits(trial.metres)});
+  const ramp = createRamp(scene, world,{mode,course});
   const chase = createChaseCamera(camera, ramp.forward);
   const character=loadCharacter(undefined,gameEdition.rider),boardStyle=loadBoardStyle(undefined,gameEdition.board);
   await preloadCharacterFace(character);
@@ -256,7 +245,6 @@ async function main() {
     running = true;
     audio.setRunning(true);
     syncAudioControls();
-    if (timeTrial) timer.textContent = timeTrial.label();
     menu.ride();
   }
 
@@ -334,7 +322,7 @@ async function main() {
       }
       tricks.holdFlick(intent.flickHoldDX ?? 0, intent.flickHoldDY ?? 0);
 
-      if (intent.reset) { tricks.reset(); controller.reset(); timeTrial?.reset(); }
+      if (intent.reset) { tricks.reset(); controller.reset(); }
       player.update(fixedDt, intent, tricks.state);
       input.consume();
       if (tricks.state.bail) tricks.clearBail();
@@ -351,7 +339,6 @@ async function main() {
       audio.step(fixedDt, audioState());
       if (scoreResetCount !== player.resetCount) { newScoreRun(); hud.newRun(); scoreResetCount = player.resetCount; }
       const distance = ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward));
-      timeTrial?.step(fixedDt, metres(distance), player.crashed);
       score.step(tricks.state,{
         distance,
         grounded:!player.airborne,crashed:player.crashed,landing:landingGrade,grind:player.grind,pitch:player.aerial.pitch,roll:player.aerial.roll,
@@ -362,7 +349,6 @@ async function main() {
     }
 
     if (alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.surfaceNormal) < -55 && !player.crashed) {
-      timeTrial?.step(0, 0, true);
       player.respawn();
       audio.reset(); audioResetCount = player.resetCount;
       particles.clear();nitroEffects.reset(); effect.landings=player.landingCount;
@@ -380,7 +366,6 @@ async function main() {
     particles.update(raw, renderer.domElement.height, camera.fov);
     hudElapsed += raw;
     if (hudElapsed >= 0.1) {
-      if (timeTrial) timer.textContent = timeTrial.label();
       hud.update(player.velocity, tricks.state, ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward)), player.grind, player.aerial,player.nitro);
       showScore();
       hudElapsed = 0;

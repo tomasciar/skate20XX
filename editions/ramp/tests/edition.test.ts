@@ -4,7 +4,6 @@ import { gameEdition } from '../src/gameEdition.ts';
 import { CHARACTERS, loadCharacter, saveCharacter } from '../src/characters.ts';
 import { BOARD_STYLES, boardTexture, loadBoardStyle, saveBoardStyle } from '../src/boards.ts';
 import { loadRideMode, saveRideMode } from '../src/mode.ts';
-import { createTimeTrial } from '../src/timeTrial.ts';
 import * as THREE from 'three';
 import { rooftopBillboard } from '../src/world/props/editionBillboard.ts';
 import { batchChunk } from '../src/world/rendering/batching.ts';
@@ -29,20 +28,6 @@ test('invite opens in New York with Tony Stock and the yellow deck', () => {
     assert.equal(yellow + ink, data.length / 4);
     assert.ok(yellow > ink && ink > 100);
   }
-});
-
-test('the city time trial finishes at the line and a restart clears a bail', () => {
-  const trial = createTimeTrial(gameEdition.timeTrial!);
-  trial.step(10, 200, false);
-  trial.step(4, 300, false);
-  assert.match(trial.label(), /12.00s · 4.50s behind/);
-  trial.step(2, 340, true);
-  assert.match(trial.label(), /12.00s/);
-  trial.reset();
-  trial.step(1, 1, true);
-  assert.match(trial.label(), /Bailed/);
-  trial.reset();
-  assert.match(trial.label(), /250 m left/);
 });
 
 test('the rooftop rotation reuses three weatherproof posters as blocks stream past', t => {

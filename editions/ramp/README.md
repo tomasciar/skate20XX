@@ -1,6 +1,6 @@
 # Ramp edition
 
-The invitation build opens in New York City with Tony Stock and the Ramp Yellow deck. Bam Margera, Eric Glyman and Veeral Patel are selectable in the Rider menu. Beat Eric’s time is a fictional 250 m time trial. The clock runs during play and Tab starts another attempt.
+The invitation build opens in New York City with Tony Stock and the Ramp Yellow deck. Bam Margera, Eric Glyman and Veeral Patel are selectable in the Rider menu.
 
 ## Play locally
 
