@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {createLayoutContext,facing} from './layout.ts';
 import type {DistrictContext} from './layout.ts';
 import {makeCityTower,makeTenement} from '../props/newYorkBlocks.ts';
+import {makeCastIronLoft,makeCinema,makeClockTower,makeHandballCourt,makeNewsstand,makeProduceMarket} from '../props/newYorkLandmarks.ts';
+import {rooftopBillboard} from '../props/editionBillboard.ts';
 import {makeFoodCart,makeSignal,makeTaxi} from '../props/newYorkTransit.ts';
 import {makeCar} from '../props/vehicles.ts';
 import {makeCityHydrant} from '../props/city.ts';
@@ -20,6 +22,30 @@ export function cityEncounters(index:number,road:Encounter[]):Encounter[] {
     : {kind:'ledge',x:side*19,along:29,width:1.1,length:21,height:.49}];
 }
 
+/** Block-front buildings replace one another on the same reserved lots. */
+function streetFront(index:number,side:number,lot:number,cell:number,rng:()=>number,office:boolean) {
+  const block=mod(index,12), plaza=side===plazaSide(index);
+  const signLot=index===0?1:0;
+  if(index>=0 && index%5===0 && lot===signLot) {
+    // The previous block's plaza opens a diagonal sightline past its street wall.
+    const approachSide=index===0?1:plazaSide(index-1);
+    const sign=side===approachSide?rooftopBillboard(index/5):undefined;
+    if(sign)sign.rotation.y=-facing(side)-side*.32;
+    // Keep the alternating tenement frontages in both editions.
+    if(sign || side===(index%10===0?1:-1))return makeTenement(rng,cell,true,sign);
+  }
+  if(lot===1) {
+    if(block===0 && plaza)return makeCinema();
+    if((block===1 || block===6) && !plaza)return makeProduceMarket();
+    if((block===2 || block===9) && plaza)return makeHandballCourt();
+  }
+  if(office)return makeCityTower(rng,cell+4,lot===0);
+  // Iron-fronted warehouses cluster for two blocks; scattered corner lofts ease the transition.
+  const loftBlocks=block%6===3 || block%6===4;
+  if(loftBlocks && cell!==2 || !loftBlocks && cell===1)return makeCastIronLoft(rng);
+  return makeTenement(rng,cell,true);
+}
+
 export function* populateNewYork(context:DistrictContext) {
   const {index,rng}=context;
   const layout=createLayoutContext(context);
@@ -31,13 +57,15 @@ export function* populateNewYork(context:DistrictContext) {
       const cell=mod(index+lot+(side<0?1:3),4);
       const office=index>1 && mod(index+side,5)===0 && lot!==1;
       const setback=(side===plazaSide(index)?33:23)+(office?3:0)+rng()*2;
-      layout.place(()=>office?makeCityTower(rng,cell+4,lot===0):makeTenement(rng,cell,true),
+      layout.place(()=>streetFront(index,side,lot,cell,rng,office),
         side*setback,along,facing(side),office?14:10.8);
     }
     for(const along of [17,52]) {
       const nearTower=mod(index+(side>0?1:0),3)===1;
       const cell=mod(index+side+(along>20?2:0),4);
-      layout.place(()=>nearTower?makeCityTower(rng,4+cell,false):makeTenement(rng,cell,false),
+      const clock=mod(index,12)===1 && side===plazaSide(index) && along===17;
+      const middleRow=()=>nearTower?makeCityTower(rng,4+cell,false):makeTenement(rng,cell,false);
+      layout.place(clock?makeClockTower:middleRow,
         side*(55+rng()*8),along,facing(side),14.5);
     }
     for(const along of [13,50]) {
@@ -48,11 +76,14 @@ export function* populateNewYork(context:DistrictContext) {
     layout.place(()=>makeCityTower(rng,4+mod(index+side,4),mod(index+side,3)===0),
       side*(138+rng()*12),36,facing(side),16);
     for(const along of [12,59])layout.place(()=>makeLamp(side,rng),side*9,along,0,.6);
-    layout.place(mod(index+side,3)!==0?makeTaxi:()=>makeCar(rng),side*13.5,side>0?26:16,side>0?0:Math.PI,2.5);
-    layout.place(makeSignal,side*12.1,64,side>0?Math.PI:0,.8);
+    layout.place(()=>{
+      const car=mod(index+side,3)!==0?makeTaxi():makeCar(rng);
+      car.userData.placement='slope';return car;
+    },side*13.5,side>0?26:16,side>0?0:Math.PI,2.5);
+    layout.place(()=>makeSignal(mod(index,3)),side*12.1,64,side>0?Math.PI:0,.95);
     layout.place(makeCityHydrant,side*12.1,7,0,.5);
-    const vendor=mod(index+side,4)===1;
-    layout.place(vendor?makeFoodCart:makeBench,side*14.3,44,facing(side),1.8);
+    const streetFurniture=[makeBench,makeFoodCart,makeNewsstand,makeBench] as const;
+    layout.place(streetFurniture[mod(index+side,4)]!,side*14.3,44,facing(side),2.35);
     layout.place(layout.tree('broadleaf',.85),side*15.8,53,0,1.5);
   }
   yield* layout.build();

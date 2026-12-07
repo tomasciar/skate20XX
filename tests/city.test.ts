@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import {populateDistrict} from '../src/world/environments/districts.ts';
+import {populateNewYork,cityEncounters} from '../src/world/environments/newYork.ts';
 import {districtAt,DISTRICTS,seededRandom,CHUNK_LENGTH} from '../src/world/planning/generation.ts';
 import {makeCityBuilding,makeCityHydrant,makeCityBin,makeParkingMeter} from '../src/world/props/city.ts';
 import {bakeSceneryCollision} from '../src/world/physics/collision.ts';
@@ -126,6 +127,34 @@ test('the city downhill line remains rideable in both skate and snowboard modes'
       assert.ok(world.colliders.len()<=maxChunks*7+1,'movable cones must remain bounded with their owner chunks');
     } finally {world.free();}
   }
+});
+
+test('New York landmarks leave the sidewalk and reserved skate lines clear across the block cycle',()=>{
+  const landmarks=new Set(['nyc-metro-cinema','nyc-produce-market','nyc-handball-court','nyc-clock-tower','nyc-cast-iron-loft','nyc-newsstand']);
+  const seen=new Set<string>(),atlasMaterials=new Set<THREE.Material>();
+  for(let index=0;index<12;index++) {
+    const feature=cityEncounters(index,[])[0]!;
+    const root=new THREE.Group();
+    const exclusions=index%8===0?[{minX:-60,maxX:60,start:44.5,end:51.5}]:[];
+    for(const _ of populateNewYork({district:'city',index,entering:index===0,rng:seededRandom(index*7919+3),exclusions,plant:(object,x,along,yaw=0)=>{
+      object.position.set(x,0,-along);object.rotation.y=yaw;root.add(object);
+      if(!landmarks.has(object.name))return;
+      seen.add(object.name);
+      const bounds=new THREE.Box3().setFromObject(object);
+      assert.ok(bounds.min.x>11.6 || bounds.max.x< -11.6,object.name+' obstructs a sidewalk');
+      const crossesFeature=bounds.min.x<feature.x+feature.width/2 && bounds.max.x>feature.x-feature.width/2 &&
+        -bounds.max.z<feature.along+feature.length/2 && -bounds.min.z>feature.along-feature.length/2;
+      assert.ok(!crossesFeature,object.name+' obstructs a skate line');
+      object.traverse(child=>{
+        if(child instanceof THREE.Mesh && child.material.map)atlasMaterials.add(child.material);
+      });
+    }})){void _;}
+    let triangles=0;
+    root.traverse(object=>{if(object instanceof THREE.Mesh)triangles+=(object.geometry.index?.count??object.geometry.attributes.position.count)/3;});
+    assert.ok(triangles<11000,`NYC street scenery exceeds its per-block triangle budget at ${index}`);
+  }
+  assert.deepEqual(seen,landmarks);
+  assert.equal(atlasMaterials.size,1,'the landmark elevations and street lettering must share one material');
 });
 
 test('the New York opening drops to the avenue and passes under the elevated train in both riding modes',async()=>{

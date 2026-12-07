@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {seededRandom} from '../planning/generation.ts';
 import {surface} from './appearance.ts';
 import {shared} from '../props/parts.ts';
+import {paintNewYorkFrontage} from './newYorkFrontages.ts';
 
 const STORES = [
   ['CANAL RECORDS', '#a13e32', '#793e33'],
@@ -58,16 +59,20 @@ function paintTower(g:CanvasRenderingContext2D,cell:number,rng:()=>number) {
 }
 
 function makeAtlas() {
-  const canvas=document.createElement('canvas');canvas.width=TILE*COLS;canvas.height=TILE*2;
+  const canvas=document.createElement('canvas');canvas.width=TILE*COLS;canvas.height=TILE*3;
   const g=canvas.getContext('2d')!;
   const geometry:THREE.BoxGeometry[]=[];
-  for(let cell=0;cell<8;cell++) {
+  for(let cell=0;cell<12;cell++) {
     const x=cell%COLS*TILE,y=Math.floor(cell/COLS)*TILE;
     g.save();g.translate(x,y);g.beginPath();g.rect(0,0,TILE,TILE);g.clip();
     const rng=seededRandom(6139+cell*367);
-    if(cell<4)paintTenement(g,cell,rng);else paintTower(g,cell,rng);
+    if(cell<4)paintTenement(g,cell,rng);
+    else if(cell<8)paintTower(g,cell,rng);
+    else paintNewYorkFrontage(g,cell,rng);
     // A constant tar swatch supplies the roof and underside of this same solid box.
-    g.fillStyle='#525251';g.fillRect(0,0,8,8);g.restore();
+    if(cell!==11){g.fillStyle='#525251';g.fillRect(0,0,8,8);}
+    g.restore();
+    if(cell===11)continue;
     const shell=shared(new THREE.BoxGeometry()),uv=shell.getAttribute('uv');
     for(let i=0;i<uv.count;i++){
       const face=Math.floor(i/4),roof=face===2 || face===3;
@@ -80,7 +85,16 @@ function makeAtlas() {
     geometry.push(shell);
   }
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
-  return {geometry,material:surface(new THREE.MeshStandardMaterial({map,roughness:.87}),'scenery')};
+  const signs=new Map<StreetArt,THREE.PlaneGeometry>();
+  for(const [key,box] of Object.entries(artRects)) {
+    const [x,y,w,h]=box,plane=shared(new THREE.PlaneGeometry()),uv=plane.getAttribute('uv');
+    for(let i=0;i<uv.count;i++) {
+      const u=3*TILE+x+1+uv.getX(i)*(w-2),v=2*TILE+y+1+(1-uv.getY(i))*(h-2);
+      uv.setXY(i,u/canvas.width,1-v/canvas.height);
+    }
+    signs.set(key as StreetArt,plane);
+  }
+  return {geometry,signs,material:surface(new THREE.MeshStandardMaterial({map,roughness:.87}),'scenery')};
 }
 
 let atlas:ReturnType<typeof makeAtlas>|undefined;
@@ -88,4 +102,16 @@ export function newYorkShell(cell:number,width:number,height:number,depth:number
   atlas??=makeAtlas();
   const mesh=new THREE.Mesh(atlas.geometry[cell]!,atlas.material);mesh.scale.set(width,height,depth);
   return mesh;
+}
+
+const artRects={
+  blade:[0,0,100,314], mercer:[0,318,100,25], canal:[0,346,100,25], orchard:[0,374,100,25], marquee:[104,0,408,99], mural:[104,106,408,220],
+  clock:[0,404,100,106], news:[104,334,408,178],
+} as const;
+type StreetArt=keyof typeof artRects;
+
+export function newYorkArtwork(kind:StreetArt,width:number,height:number) {
+  atlas??=makeAtlas();
+  const mesh=new THREE.Mesh(atlas.signs.get(kind)!,atlas.material);
+  mesh.scale.set(width,height,1);mesh.userData.collision=false;return mesh;
 }

@@ -38,7 +38,7 @@ function escape(root:THREE.Group,width:number,height:number,depth:number) {
   }
 }
 
-export function makeTenement(rng:()=>number,cell:number,detail:boolean) {
+export function makeTenement(rng:()=>number,cell:number,detail:boolean,rooftopSign?:THREE.Group) {
   const root=group('pad'),width=15+rng()*3.5,depth=10+rng()*3,height=14+rng()*7;
   root.name='nyc-tenement';
   const face=newYorkShell(cell,width,height,depth);face.position.y=height/2;root.add(face);
@@ -50,7 +50,10 @@ export function makeTenement(rng:()=>number,cell:number,detail:boolean) {
   roof.rotation.x=.16;
   cityPart(root,[width*.9,.25,.1],[0,height*.153-.19,depth/2+1.37],awning,false);
   if(detail)escape(root,width,height,depth);
-  if(rng()<.64)waterTank(root,-width*.24,height+.4,-depth*.18);
+  const hasTank=rng()<.64;
+  if(rooftopSign) {
+    rooftopSign.position.y=height+.48;root.add(rooftopSign);
+  }else if(hasTank)waterTank(root,-width*.24,height+.4,-depth*.18);
   else cityPart(root,[2.8,1.7,2.5],[width*.22,height+1.25,0],0x88847a);
   return root;
 }

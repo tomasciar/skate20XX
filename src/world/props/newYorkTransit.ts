@@ -3,6 +3,7 @@ import {cityPart,IRON} from './newYorkBlocks.ts';
 import {group,shared,unitCylinder} from './parts.ts';
 import {makeCar} from './vehicles.ts';
 import {surface} from '../rendering/appearance.ts';
+import {newYorkArtwork} from '../rendering/newYorkAtlas.ts';
 
 let stationMaterial:THREE.MeshStandardMaterial|undefined;
 function stationBoard() {
@@ -49,14 +50,24 @@ export function makeFoodCart() {
   return cart;
 }
 
-export function makeSignal() {
+export function makeSignal(block:number) {
   const root=group();root.name='nyc-signal';
-  cityPart(root,[.19,4.55,.19],[0,2.27,0],0x6e7975,true,unitCylinder);
+  cityPart(root,[.19,5.26,.19],[0,2.63,0],0x6e7975,true,unitCylinder);
   cityPart(root,[.57,1.4,.48],[0,3.77,.19],0xd49a38);
   for(let i=0;i<3;i++) {
     const lens=cityPart(root,[.32,.1,.32],[0,4.22-i*.45,.463],i===2?0x9cd49c:0x3e3b31,false,unitCylinder);
     lens.rotation.x=Math.PI/2;
     cityPart(root,[.47,.08,.29],[0,4.43-i*.45,.45],0x504e3c,false);
+  }
+  const streetSigns=['mercer','canal','orchard'] as const;
+  for(let i=0;i<2;i++) {
+    const yaw=i*Math.PI/2,y=4.71+i*.39;
+    const name=streetSigns[(block+i)%streetSigns.length]!;
+    cityPart(root,[1.78,.36,.08],[0,y,0],0x32694f,false).rotation.y=yaw;
+    for(const face of [yaw,yaw+Math.PI]) {
+      const label=newYorkArtwork(name,1.75,.34);label.rotation.y=face;
+      label.position.set(Math.sin(face)*.043,y,Math.cos(face)*.043);root.add(label);
+    }
   }
   return root;
 }
