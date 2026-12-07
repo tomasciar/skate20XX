@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="342" viewBox="0 0 1080 342" role="img" aria-labelledby="title desc">
+  <title id="title">skate20XX</title>
+  <desc id="desc">A hand-lettered skate20XX masthead and a checkerboard deck printed in orange, black and cream. Play downhill skateboarding in your browser.</desc>
+  <defs>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+      <circle cx="2" cy="2" r="1.45" fill="#292722"/>
+    </pattern>
+    <pattern id="check" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="skewX(-17)">
+      <path fill="#272724" d="M0 0h16v16H0zm16 16h16v16H16z"/>
+    </pattern>
+    <pattern id="flecks" width="117" height="67" patternUnits="userSpaceOnUse">
+      <path d="m3 14 4-1m12 32 2-.4m55-28 3-1m-24 34 5-1m37 11 2-1m4-48 3-.6" stroke="#362f27" opacity=".22" stroke-width=".85"/>
+    </pattern>
+    <path id="deck" d="M-193-11c-3-21 18-42 47-43 27-1 44 8 72 12 35 4 96 3 130 0 30-3 59-15 86-11 30 4 49 21 50 43 1 23-18 43-48 48-24 5-49-1-76-3-44-4-109-4-149 0-24 3-46 9-70 6-25-4-41-25-42-52Z"/>
+    <clipPath id="cut"><use xlink:href="#deck"/></clipPath>
+    <g id="truck" stroke="#232320" stroke-linejoin="round">
+      <path d="m-13-13 21-1 6 7-2 21-21 2-6-7Z" fill="#d99763" stroke-width="3"/>
+      <path d="m-11-13 18-1 5 4-1 18-18 1-6-6Z" fill="#343430" stroke-width="2"/>
+      <path d="M-2-29h8v56h-8z" fill="#a69a83" stroke-width="3"/>
+      <path d="m-4-19 9-2 3 14-1 15-4 11-9 2 2-15-3-8Z" fill="#e8dfc9" stroke-width="3"/>
+      <path d="m-2-4 9 1 4 4-4 5-9-3Z" fill="#676459" stroke-width="2"/>
+      <g fill="#f6edcf" stroke-width="3">
+        <path d="M-12-35q1-4 7-5l11-2q6-1 8 4l2 10q0 5-5 6l-13 3q-6 1-8-3Z"/>
+        <path d="M-10 23q1-4 6-5l12-2q6-1 8 4l2 11q0 5-6 6L0 39q-6 1-8-3Z"/>
+      </g>
+      <path d="m-8-35 2 10m3-12 2 11M-6 24l2 10m3-11 2 10" fill="none" stroke="#9c917d" stroke-width="2"/>
+      <path d="m-7-10 1 1m12 14 1 1" stroke="#f5edd4" stroke-width="3"/>
+    </g>
+    <!-- Five interlocking lower-case letters, drawn on one baseline. -->
+    <g id="lettering" fill-rule="evenodd">
+      <path d="M74 42 55 54c-4-7-10-10-17-9-6 0-10 2-10 6 0 4 5 5 15 7 18 3 29 9 29 23 0 18-17 29-40 29-18 0-31-6-39-18l20-13c5 7 13 11 22 11 7 0 11-2 11-6 0-4-5-6-16-7C11 74 2 67 2 54c0-17 16-28 37-28 17-1 28 4 35 16Z"/>
+      <path d="M80 4h24v56l24-31h29l-31 36 29 43h-29l-19-29-3 3v26H80Z"/>
+      <path d="M211 29h23v79h-23v-8c-6 7-13 10-23 10-20 0-34-17-34-41s14-42 35-42c10 0 17 3 22 9Zm-16 19c-11 0-17 8-17 21 0 12 7 20 17 20 11 0 17-8 17-21 0-12-7-20-17-20Z"/>
+      <path d="M249 12h24v17h21v19h-21v30c0 8 4 11 10 11l11-2-2 19c-5 3-11 4-18 4-17 0-25-9-25-26V48h-11V29h11Z"/>
+      <path d="M378 73h-55c1 11 8 17 19 17 9 0 16-3 21-9l14 13c-9 10-22 16-38 16-25 0-42-16-42-41 0-24 17-42 42-42 27 0 42 18 39 46Zm-55-15h31c-1-8-6-13-15-13-8 0-13 4-16 13Z"/>
+    </g>
+  </defs>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .board { animation: land .85s cubic-bezier(.2,.75,.3,1) both; }
+    }
+    @keyframes land {
+      from { transform: translate(32px,-24px) rotate(4deg); }
+      to { transform: translate(0,0) rotate(0); }
+    }
+    .board { transform-origin: 858px 171px; }
+  </style>
+
+  <!-- A torn sheet of uncoated paper over the spot-colour ink. -->
+  <path fill="#ff8752" d="M0 0h1080v342H0z"/>
+  <path fill="#252522" d="m696 0-9 14 2 3-12 10 1 4-18 17 3 4-17 15-2 8-17 15 2 4-16 19 2 3-14 16 1 3-17 21 3 3-17 18 2 5-17 17 2 2-19 21 2 5-18 21 1 3-14 16 1 4-16 20 2 3-17 15 2 4-9 11H0V0Z"/>
+  <path fill="#f4edda" d="m686 0-8 12 2 3-12 11 1 4-17 17 2 4-17 15-1 8-17 15 2 4-16 19 2 3-14 16 1 3-17 21 2 3-17 18 2 5-17 17 2 2-19 21 2 5-18 21 1 3-14 16 1 4-16 20 2 3-17 16 2 3-12 14H0V0Z"/>
+  <path fill="url(#flecks)" d="M0 0h1080v342H0z"/>
+
+  <g fill="none" stroke="#22231f">
+    <path d="M38 37h24m-12-12v24m973 258h24m-12-12v24" stroke-width="1.5"/>
+    <path d="M696 310 1040 49m-306 243L972 111m-325 134 82-63m246 37 67-50" stroke-width="2"/>
+  </g>
+  <path d="m720 154 149-109-143 134-71 52Zm80 149 90-71-61 62-42 21Z" fill="#e66d3c"/>
+  <circle cx="855" cy="164" r="128" fill="url(#dots)"/>
+  <g fill="none" stroke="#272724" stroke-linecap="round">
+    <path d="m644 247 47-35m-26 45 51-39m244-115 23-17" stroke-width="3"/>
+    <path d="m649 265 19-14m39-46 24-17m252-99 18-14" stroke-width="1.5"/>
+  </g>
+
+  <g fill="#21221f">
+    <text x="76" y="42" font-family="Menlo, 'Courier New', monospace" font-size="16" font-weight="bold" letter-spacing="1.4">DOWNHILL SKATEBOARDING</text>
+    <g transform="translate(80 90) rotate(-5) skewX(-14) scale(1.30 1.44)">
+      <use xlink:href="#lettering"/>
+    </g>
+    <!-- The orange tag uses the same cut numerals as the tab icon. -->
+    <g transform="translate(428 64) rotate(-5) scale(1.3)">
+      <path fill="#232320" d="m1 4 99-3 2 36-98 3Z"/>
+      <path fill="#ff8752" d="m-2 1 100-2 1 34-99 3Z"/>
+      <g transform="translate(6 5) skewX(-7) scale(.95 1)">
+        <path d="M1 4 5 0h13l4 4v6l-4 4-10 4h14v5H1v-8l5-4 9-4V5H7v3H1Z"/>
+        <path fill-rule="evenodd" d="m26 4 4-4h13l4 4v15l-4 4H30l-4-4Zm7 2v11h7V6Z"/>
+        <path id="cross" d="M49 0h8l4 7 4-7h8l-8 12 8 11h-8l-4-6-4 6h-8l8-11Z"/>
+        <use xlink:href="#cross" x="23"/>
+      </g>
+    </g>
+  </g>
+  <g transform="translate(43 272) rotate(-2)">
+    <path fill="#252522" d="m0 2 321-2-2 42-320 3Z"/>
+    <text x="13" y="29" fill="#f4edda" font-family="Menlo, 'Courier New', monospace" font-size="19" font-weight="bold" letter-spacing=".6">PLAY IN YOUR BROWSER</text>
+    <path d="M276 28 294 13m-15-1 16-1-2 16" fill="none" stroke="#ff8752" stroke-width="4"/>
+  </g>
+
+  <g class="board">
+    <g transform="translate(859 167) rotate(-33)">
+      <use xlink:href="#deck" transform="translate(-6 13)" fill="#282822" stroke="#282822" stroke-linejoin="round" stroke-width="8"/>
+      <use xlink:href="#deck" transform="translate(-2 7)" fill="#be774e" stroke="#272724" stroke-width="4"/>
+      <use xlink:href="#deck" fill="#f5ecd5" stroke="#272724" stroke-width="5"/>
+      <g clip-path="url(#cut)">
+        <path d="m-101-70 67 7-61 125-66-2Z" fill="url(#check)"/>
+        <path d="M-49 58 10-64h72L14 62Z" fill="#ff8752"/>
+        <path d="m-35 27 33-40-5 19 39-34-21 34 9-2-38 31 8-23Z" fill="#282823"/>
+        <path d="m67-64 10 1-61 125-9-2Zm19 2 4 1L29 62l-4-1Z" fill="#282823"/>
+        <path d="m107-41 53-13 35 10-4 35-78 21Z" fill="url(#dots)"/>
+        <g stroke="#6d6b5d" stroke-width="1.5" opacity=".7">
+          <path d="m-177-18 29-7m-23 12 17-4m65 40 28-4m-9-2 19-4m145-16 36-8m-13 8 25-5"/>
+        </g>
+      </g>
+      <use xlink:href="#truck" transform="translate(-122 -2) rotate(-6)"/>
+      <use xlink:href="#truck" transform="translate(122 -6) rotate(-5)"/>
+    </g>
+  </g>
+</svg>

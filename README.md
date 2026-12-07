@@ -1,14 +1,42 @@
-# skate20XX
+# [![skate20XX — play downhill skateboarding in your browser](docs/images/skate20xx.svg)](https://skate20xx.com/)
 
-An endless downhill skateboarding game for the browser. Catch a rail, kickflip out, and see how far you can carry the line. **[Play skate20XX](https://skate20xx.com/)**
+An endless downhill skateboarding game for the browser. Pick a rider and a deck, then drop in. Gravity supplies the speed. You decide whether to follow the road, take a rooftop shortcut, or spend the next block on a rail.
 
-![Tony Hawk in a dark suit catching his board above the Metro cinema as an elevated train crosses the avenue](docs/images/downhill.webp)
+**[Play skate20XX](https://skate20xx.com/)** · [Spot guide](#spot-guide) · [Trick book](#trick-book) · [Keyboard controls](#keyboard-controls) · [Gallery](#gallery)
 
-## The courses
+## Spot guide
 
-| Classic downhill | New York City |
-| --- | --- |
-| ![Tony riding a tree-lined stretch of asphalt in Cedar Grove](docs/images/classic.webp) | ![Tony rolling through an intersection beside the Flatiron Building and the Fifth Avenue clock](docs/images/flatiron.webp) |
-| Cedar Grove opens on a quiet stretch of hillside. At the fork, the road into the Foundry Quarter winds up to a rooftop parking deck. | The elevated train crosses just past the cinema. Down on Fifth Avenue, granite ledges and brick banks make the sidewalks worth a detour. |
+**Classic downhill** opens among the trees in Cedar Grove. At the Foundry Quarter, peel off the main road for the red-brick warehouse. Its roof connects to a three-level spiral car park. Farther downhill, the scenery gives way to timber yards, harbor streets and red-rock canyon walls. [Ride Classic downhill](https://skate20xx.com/?course=classic)
 
-In **snow20XX**, snow settles on both courses. The clatter of wheels gives way to the hush of a snowboard carving the same hill.
+**New York City** starts above the Metro cinema. A train cuts across the avenue as you drop. Down at street level, look for the sidewalk clock by the Flatiron Building, then take the brick banks and low granite ledges past Madison Square Park. [Ride New York City](https://skate20xx.com/?course=nyc)
+
+**snow20XX** puts fresh snow on either course. Pick **Snowboard** in session setup to trade the chatter of wheels for the soft hiss of a carve. Skate and snow each keep their own best score.
+
+## Trick book
+
+![A kickflip in three illustrated frames. Pop the tail, flick the deck through one rotation, then catch it level.](docs/images/kickflip.svg)
+
+**Your first kickflip.** Hold <kbd>Space</kbd> on the approach. Release to ollie, then tap <kbd>Shift</kbd> + <kbd>←</kbd> once the wheels leave the ground. Let the grip tape come back under your feet and point the nose along your line before landing. For a heelflip, use <kbd>→</kbd> instead.
+
+**A line worth 750.** A kickflip and a heelflip are worth 200 points each. Chain them in one jump and the combo reaches 500. A **Perfect** landing banks 750. For a different kind of line, set both trucks on a rail and balance a 50-50 for five points per metre. [Grinds, grabs and scoring](docs/riding-guide.md)
+
+## Keyboard controls
+
+| Input | On the ground | In the air |
+| --- | --- | --- |
+| <kbd>W</kbd> / <kbd>S</kbd> | Push / slide to brake | Frontflip / backflip in flip mode |
+| <kbd>A</kbd> / <kbd>D</kbd> | Carve or balance a grind | Spin, or roll in flip mode |
+| <kbd>Space</kbd> | Hold to crouch, release to ollie | Toggle flip mode |
+| Arrow keys | ↑ nose manual, ↓ manual, ← or → riding grab | Hold a direction to grab |
+| <kbd>Shift</kbd> + arrows | — | Flick a board trick. Hold for extra rotations. |
+| <kbd>R</kbd> | Nitro boost | Nitro boost |
+
+**During a run** · <kbd>Esc</kbd> pause · <kbd>Tab</kbd> restart · <kbd>V</kbd> switch camera · <kbd>M</kbd> mute
+
+The pause menu also has volume, trick labels and sensitivity settings for carving, flipping and turning.
+
+## Gallery
+
+<a href="docs/images/classic.webp"><img src="docs/images/classic-print.webp" width="169" alt="Open the Cedar Grove photo of Tony riding the hillside"></a>
+<a href="docs/images/downhill.webp"><img src="docs/images/downhill-print.webp" width="169" alt="Open the Metro cinema photo of Tony Hawk above the elevated train"></a>
+<a href="docs/images/flatiron.webp"><img src="docs/images/flatiron-print.webp" width="169" alt="Open the Fifth Avenue photo of Tony beside the Flatiron Building"></a>

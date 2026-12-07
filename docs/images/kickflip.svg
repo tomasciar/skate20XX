@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="246" viewBox="0 0 960 246" role="img" aria-labelledby="title desc">
+  <title id="title">Inside a kickflip</title>
+  <desc id="desc">Three side views show the tail popping, the underside of the deck halfway through its rotation, and the shoes catching the grip tape before touchdown.</desc>
+  <defs>
+    <pattern id="screen" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+      <circle cx="1" cy="1" r="1.1" fill="#16252e"/>
+    </pattern>
+    <g id="wheel">
+      <circle r="10" stroke="#171f21" stroke-width="3" fill="#efe5c9"/>
+      <circle r="3" fill="#35474b"/>
+    </g>
+    <g id="edge">
+      <path d="m-61 3 5 15h12l6-15m74 0 5 15h12l6-15" fill="#ada992" stroke="#171f21" stroke-width="3"/>
+      <use xlink:href="#wheel" x="-49" y="18"/><use xlink:href="#wheel" x="49" y="18"/>
+      <path d="M-100-8q13 1 23 7l8 2h137l10-3q9-6 20-7l-3 6-18 12-11 3H-69l-9-2-19-12Z" fill="#ed9160" stroke="#172125" stroke-width="3" stroke-linejoin="round"/>
+      <path d="m-94-4 22 11h142L92-5" fill="none" stroke="#f6edd6" stroke-width="2"/>
+      <path d="M-98-9q13 1 25 6l140-1q11-6 29-7l-19 12-10 3H-69l-12-4Z" fill="#333a3c" stroke="#e5dec5" stroke-width="1.8"/>
+    </g>
+    <g id="shoe" stroke="#182023" stroke-linejoin="round">
+      <path d="m-28-35 23 1-4 16-19 1Z" fill="#dcddcf" stroke-width="2.5"/>
+      <path d="m-27-29 20 2m-21 1 19 2" fill="none" stroke="#d16e48" stroke-width="2"/>
+      <path d="m-30-23 12 4 8-2 4-5 9 11 12 5 18 4q4 2 4 8l-9 4-50-3-12-3Z" fill="#f2ead1" stroke-width="2.8"/>
+      <path d="m-30-19 11 6 8-3 9 3 7 7-6 4-17-6-12-1Z" fill="#59727a" stroke-width="1.5"/>
+      <path d="m-7-19 10-1m-6 6 11-2m-7 7 11-2" fill="none" stroke-width="2"/>
+      <path d="m-33-1 11 3 49 3 10-4-1 5-9 4-51-3-10-3Z" fill="#d3b58b" stroke-width="2.4"/>
+    </g>
+  </defs>
+  <path fill="#263e4b" d="M0 0h960v246H0z"/>
+  <g fill="url(#screen)" opacity=".7">
+    <path d="m0 100 181-86-181 125Zm323 28L506 16 322 158Zm331 3L848 12 651 162Z"/>
+  </g>
+  <g fill="none" stroke="#91a5a3" opacity=".65">
+    <path d="m318 22-18 204m345-204-18 204" stroke-width="1.5"/>
+    <path d="m39 170 188-9m158 5 176-12m132 15 211-10" stroke-dasharray="17 5 2 5"/>
+  </g>
+  <!-- The same deck appears edge-on, inverted and level again. -->
+  <g transform="translate(152 115) rotate(-19)">
+    <use xlink:href="#edge"/>
+    <use xlink:href="#shoe" transform="translate(-59 -10) rotate(7) scale(.73)"/>
+    <use xlink:href="#shoe" transform="translate(44 -19) rotate(-11) scale(.78)"/>
+  </g>
+  <g fill="none" stroke="#ffa26e" stroke-linecap="square" stroke-width="3">
+    <path d="m49 161-10 7m17-5-1 10m-8-20-9 1m188-60 12-22-12 6m12-6 1 12"/>
+  </g>
+  <g transform="translate(473 115) rotate(-13)">
+    <path d="M-95 0q-8-18 11-23 13-4 33-1 51 8 105-2 20-5 34 2 16 8 9 24-7 16-28 16l-41-2q-35-2-66 3-38 7-52-17Z" fill="#c58a61" stroke="#182226" stroke-width="4"/>
+    <path d="M-94-5q-8-18 11-23 13-4 33-1 51 8 105-2 20-5 34 2 16 8 9 24-7 15-28 16l-41-2q-35-2-66 3-39 7-53-17Z" fill="#f1e6cb" stroke="#182226" stroke-width="2.7"/>
+    <path d="m-25 12 25-37 20-2L-7 11Zm29-3 24-37 7-1-25 38Z" fill="#dc754c"/>
+    <g fill="#415962" stroke="#182226" stroke-width="2">
+      <path d="m-61-16 10-1 1 23-10 1Zm112-4 9-2 1 23-9 1Z"/>
+      <g fill="#ede4c8"><rect x="-64" y="-22" width="16" height="10" rx="3"/><rect x="-63" y="3" width="16" height="10" rx="3"/><rect x="48" y="-26" width="16" height="10" rx="3"/><rect x="49" y="-1" width="16" height="10" rx="3"/></g>
+    </g>
+  </g>
+  <use xlink:href="#shoe" transform="translate(428 63) rotate(8) scale(.76)"/>
+  <use xlink:href="#shoe" transform="translate(523 48) rotate(-17) scale(.76)"/>
+  <path d="M470 74c-30-12-32 15-9 26m-6-11 7 12-13-2" fill="none" stroke="#ffab77" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(794 124) rotate(-4)">
+    <use xlink:href="#edge"/>
+    <use xlink:href="#shoe" transform="translate(-52 -7) scale(.8)"/>
+    <use xlink:href="#shoe" transform="translate(49 -8) scale(.8)"/>
+  </g>
+  <g stroke="#ffab77" stroke-width="2.5" fill="none">
+    <path d="m731 53 1 16m-6-7 6 8 6-8m92-13 1 16m-6-7 6 8 6-8"/>
+  </g>
+  <g fill="#f4ecd7" font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif" font-weight="900" font-style="italic" font-size="31" letter-spacing="-1">
+    <text x="44" y="218">Pop</text><text x="367" y="218">Flick</text><text x="685" y="218">Catch</text>
+  </g>
+  <g fill="#ffa26e"><path d="m250 204 13 2-9-8 4-2 16 12-18 9-2-4 9-5-14-1Zm322 0 13 2-9-8 4-2 16 12-18 9-2-4 9-5-14-1Z"/></g>
+</svg>
