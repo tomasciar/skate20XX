@@ -162,13 +162,8 @@ kbd { display: inline-block; border: 1px solid currentColor; border-bottom-width
 .scoreboard, .telemetry { width: max-content; color: var(--paper); filter: drop-shadow(2px 3px 0 #15161755); }
 .score, .speed { background: #191a18ed; padding: .18em .43em .15em; font: 950 italic clamp(1.7rem, 3.4vw, 2.6rem)/.95 var(--display); letter-spacing: -.055em; }
 .score small, .speed small { font: 700 .63rem var(--mono); text-transform: uppercase; letter-spacing: .02em; }
-/* Reserve digit columns so rolling counters keep their plates and units in place. */
-#score, #speed, #distance { display: inline-block; text-align: right; font-variant-numeric: tabular-nums; }
-#score { min-width: 6ch; }
-#speed { min-width: 3ch; }
-#distance { min-width: 6ch; }
 #best-row, .distance { padding: .3em .65em; background: var(--paper); color: var(--ink); font: bold .67rem/1.15 var(--mono); text-transform: uppercase; }
-#best-row { display: flex; align-items: baseline; justify-content: space-between; gap: .5em; white-space: nowrap; }
+#best-row { display: flex; align-items: baseline; gap: .5em; width: fit-content; white-space: nowrap; }
 #best-row.record { background: var(--accent); }
 #pause-ride { display: flex; align-items: center; gap: .45rem; padding: .5rem .6rem; border: 1px solid #f3eddcaa; background: #1a1a18e8; font: 700 .72rem/1 var(--mono); pointer-events: auto; }
 #pause-ride kbd { font-size: .58rem; }
