@@ -10,7 +10,7 @@ export const worldUnits=(metres:number)=>metres/METRES_PER_UNIT;
 export const mph=(worldUnitsPerSecond:number)=>metres(worldUnitsPerSecond)*MPH_PER_MPS;
 export const speedFromMph=(mph:number)=>worldUnits(mph/MPH_PER_MPS);
 
-/** The speedometer shows ground travel at one fifth of the arcade simulation's pace. */
+/** The speedometer shows ground travel at 30% of the arcade simulation's pace. */
 export function ridingMph(velocity: { x: number; z: number }) {
-  return mph(Math.hypot(velocity.x, velocity.z)) * 0.2;
+  return mph(Math.hypot(velocity.x, velocity.z)) * 0.3;
 }

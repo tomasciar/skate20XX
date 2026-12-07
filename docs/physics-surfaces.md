@@ -94,5 +94,5 @@ the HUD displays their calibrated metre equivalents.
 
 Displayed run distance measures forward progress along the course. The HUD
 speedometer uses `ridingMph(velocity)`, which takes horizontal ground speed
-and displays one fifth of its calibrated MPH. Carves and switch riding count
+and displays 30% of its calibrated MPH. Carves and switch riding count
 in either direction. Vertical speed during an ollie or a drop contributes zero.

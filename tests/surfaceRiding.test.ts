@@ -37,10 +37,10 @@ test('the speedometer shows ground travel at riding pace through turns, drops an
   v.set(3,0,-4).normalize().multiplyScalar(speedFromMph(50));
   for(const vertical of [0,12,-25]) {
     v.y=vertical;
-    assert.equal(Math.round(ridingMph(v)),10);
-    assert.equal(Math.round(ridingMph(v.clone().negate())),10);
+    assert.equal(Math.round(ridingMph(v)),15);
+    assert.equal(Math.round(ridingMph(v.clone().negate())),15);
   }
-  assert.equal(Math.round(ridingMph(v.set(0,0,speedFromMph(200)))),40);
+  assert.equal(Math.round(ridingMph(v.set(0,0,speedFromMph(200)))),60);
 });
 
 test('world measurements use the 1.75 m default rider reference',()=>{
