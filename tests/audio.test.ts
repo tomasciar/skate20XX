@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { synthesizeLoop } from '../src/audio/textures.ts';
 import type { RideTexture } from '../src/audio/textures.ts';
 import { createSoundEvents } from '../src/audio/events.ts';
-import type { RideAudioState, RideSound } from '../src/audio/events.ts';
+import type { RideAudioState } from '../src/audio/events.ts';
 import { createGameAudio, readAudioPreferences, rideMix, synthesizeEffect } from '../src/audio/sound.ts';
 
 const base: RideAudioState = { speed: 12, grounded: true, grinding: false, verticalSpeed: 0,
@@ -119,7 +119,7 @@ test('mix responds to speed and removes road sounds in air and on rails', () => 
 });
 
 test('all synthesized effects contain finite, bounded audio with faded endpoints', () => {
-  for (const kind of ['push', 'ollie', 'land', 'grindOn', 'grindOff', 'trick', 'bail', 'nitro'] as RideSound[]) {
+  for (const kind of ['push', 'ollie', 'land', 'grindOn', 'grindOff', 'trick', 'bail', 'nitro', 'tutorialComplete'] as const) {
     const data = synthesizeEffect(kind, 48000);
     let peak = 0;
     for (const value of data) { assert.ok(Number.isFinite(value)); peak = Math.max(peak, Math.abs(value)); }
@@ -202,12 +202,15 @@ test('audio initializes on start only, remembers controls, mutes, pauses, and fr
   assert.deepEqual(readAudioPreferences(storage), { muted: true, volume: 0.3 });
   audio.setRunning(true); await Promise.resolve();
   assert.equal(creations, 1); assert.equal(context.sources.length, 4); assert.equal(context.gains[0]!.gain.value, 0);
+  audio.playTutorialComplete();
   audio.step(dt, base); audio.step(dt, { ...base, grounded: false, verticalSpeed: 7, ollieCount: 1 });
   assert.equal(context.sources.length, 4, 'muted actions must not create queued effects');
   audio.setMuted(false); assert.equal(context.gains[0]!.gain.value, 0.3);
   audio.mix(base); assert.ok(context.gains[1]!.gain.value > 0);
   audio.reset(); audio.step(dt, base); audio.step(dt, { ...base, grounded: false, verticalSpeed: 7, ollieCount: 1 });
   assert.equal(context.sources.length, 5);
+  audio.playTutorialComplete();
+  assert.equal(context.sources.length, 6);
   audio.setRunning(false); assert.equal(context.gains[0]!.gain.value, 0);
   await new Promise(resolve => setTimeout(resolve, 100));
   assert.equal(context.state, 'suspended'); assert.ok(context.sources[4]!.stopped);

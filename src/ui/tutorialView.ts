@@ -1,7 +1,7 @@
 import type { createTutorial, TutorialTrack } from './tutorial.ts';
 import { saveRideDifficulty, type RideDifficulty } from '../rideDifficulty.ts';
 
-export function createTutorialView(tutorial: ReturnType<typeof createTutorial>, begin: (track: TutorialTrack) => void, resume: () => void) {
+export function createTutorialView(tutorial: ReturnType<typeof createTutorial>, begin: (track: TutorialTrack, restartCourse: boolean) => void, resume: () => void) {
   const entry = document.getElementById('start-tutorial')!;
   const extended = document.getElementById('start-extended')!;
   const invite = document.getElementById('tutorial-invite')!;
@@ -43,7 +43,7 @@ export function createTutorialView(tutorial: ReturnType<typeof createTutorial>, 
       easyToggle.disabled = tutorial.active;
       easyToggle.setAttribute('aria-pressed', String(tutorial.difficulty === 'easy'));
       easyDescription.textContent = tutorial.active ? 'Tutorials use easy mode at 0.6× riding speed.' : '0.6× riding speed and more forgiving landings.';
-      easyPace.hidden = tutorial.difficulty !== 'easy' || tutorial.active;
+      easyPace.hidden = tutorial.difficulty !== 'easy' || tutorial.index >= 0;
     }
     if (tutorial.cue !== lastCue) {
       lastCue = tutorial.cue;
@@ -56,9 +56,11 @@ export function createTutorialView(tutorial: ReturnType<typeof createTutorial>, 
     saveRideDifficulty(difficulty);
     render();
   }
-  entry.addEventListener('click', () => begin('basic'));
-  extended.addEventListener('click', () => begin('extended'));
-  document.getElementById('finish-extended')!.addEventListener('click', () => begin('extended'));
+  entry.addEventListener('click', () => begin('basic', finished));
+  extended.addEventListener('click', () => begin('extended', true));
+  document.getElementById('finish-extended')!.addEventListener('click', () => begin('extended', tutorial.track === 'extended'));
+  document.getElementById('finish-replay')!.addEventListener('click', () => begin('basic', true));
+  document.getElementById('restart-tutorial')!.addEventListener('click', () => begin(tutorial.track, true));
   document.getElementById('finish-easy')!.addEventListener('click', () => { freeRide('easy'); resume(); });
   document.getElementById('finish-regular')!.addEventListener('click', () => { freeRide('regular'); resume(); });
   easyToggle.addEventListener('click', () => freeRide(tutorial.difficulty === 'regular' ? 'easy' : 'regular'));

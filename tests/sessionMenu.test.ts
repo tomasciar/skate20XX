@@ -62,7 +62,9 @@ test('setup, guide and options wait for a deliberate drop-in and return focus to
     key('Escape');
     assert.equal(rides,2); assert.equal(focus,'game');
     node('pause-ride').click(); assert.ok(menu.showsSetup);
+    menu.ride();
     menu.finishTutorial('basic','skate');
+    assert.ok(!node('overlay').hidden && node('hud').hidden && node('game').inert);
     assert.equal(focus,'finish-title');
     assert.equal(node('finish-title').textContent,'Are you ready to skate for real?');
     key('Enter'); key('Escape');

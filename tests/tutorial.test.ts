@@ -127,6 +127,15 @@ for (const course of ['classic', 'nyc'] as const) for (const mode of ['skate', '
       assert.equal(guide.active, false); assert.equal(guide.difficulty, 'easy');
       guide.freeRide('regular');
       assert.equal(guide.difficulty, 'regular');
+      player.reset(ramp.spawn);
+      controller.reset(); tricks.reset();
+      guide.start(player, tricks.state, 'basic');
+      assert.equal(guide.index, 0, 'replay starts with the push lesson');
+      assert.ok(guide.waiting(false));
+      key('keydown', 'KeyW');
+      assert.equal(guide.waiting(input.state.push), false);
+      until(() => guide.index === 1, 240);
+      key('keyup', 'KeyW');
     } finally {
       input.dispose();
       world.free();

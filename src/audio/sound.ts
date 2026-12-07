@@ -4,7 +4,9 @@ import type { RideTexture } from './textures.ts';
 import type { RideMode } from '../mode.ts';
 import {speedFromMph} from '../units.ts';
 import { createSoundEvents } from './events.ts';
-import type { RideAudioState, SoundEvent, RideSound } from './events.ts';
+import type { RideAudioState, RideSound } from './events.ts';
+
+type SoundKind = RideSound | 'tutorialComplete';
 
 export type AudioPreferences = { muted: boolean; volume: number };
 const PREF_KEY = 'skate20XX-audio';
@@ -43,8 +45,22 @@ function synthesizeDeckContact(kind: 'ollie' | 'land', sampleRate: number) {
 }
 
 /** Deterministic synthesis keeps effects local and avoids audio downloads on startup. */
-export function synthesizeEffect(kind: RideSound, sampleRate: number) {
+export function synthesizeEffect(kind: SoundKind, sampleRate: number) {
   if (kind === 'ollie' || kind === 'land') return synthesizeDeckContact(kind,sampleRate);
+  if (kind === 'tutorialComplete') {
+    // Two muted mallet taps, with room for the trucks to hit the ground first.
+    const samples = new Float32Array(Math.ceil(0.36 * sampleRate));
+    for (const [start, hz, level] of [[0.045, 392, 0.13], [0.15, 523.25, 0.16]]) {
+      const offset = Math.round(start * sampleRate);
+      for (let i = offset; i < samples.length; i++) {
+        const t = (i - offset) / sampleRate, phase = 2 * Math.PI * hz * t;
+        const envelope = (1 - Math.exp(-t / 0.004)) * Math.exp(-t / 0.041);
+        const tail = Math.min(1, (samples.length - 1 - i) / (sampleRate * 0.01));
+        samples[i] += level * envelope * tail * (Math.sin(phase) + 0.18 * Math.sin(2 * phase));
+      }
+    }
+    return samples;
+  }
   const duration = { push: 0.22, grindOn: 0.16, grindOff: 0.12, trick: 0.24, bail: 0.48, nitro: 0.78 }[kind];
   const samples = new Float32Array(Math.ceil(duration * sampleRate));
   let seed = 1977, smooth = 0, rush = 0;
@@ -107,7 +123,7 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
   let running = false, unavailable = false;
   let suspendTimer: ReturnType<typeof setTimeout> | undefined;
   let loops: Loop[] = [];
-  const effects = new Map<RideSound, AudioBuffer>();
+  const effects = new Map<SoundKind, AudioBuffer>();
   const voices = new Set<AudioBufferSourceNode>();
   const voiceGains = new Map<AudioBufferSourceNode, GainNode>();
   function fade(param: AudioParam, value: number, time = 0.04) {
@@ -143,15 +159,15 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
       context = null; master = null; loops = [];
     }
   }
-  function play(event: SoundEvent) {
+  function play(kind: SoundKind, strength: number) {
     if (!context || !master || !running || preferences.muted || preferences.volume === 0 || context.state !== 'running' || voices.size >= 12) return;
-    let buffer = effects.get(event.kind);
+    let buffer = effects.get(kind);
     if (!buffer) {
-      const data = synthesizeEffect(event.kind, context.sampleRate);
-      buffer = context.createBuffer(1, data.length, context.sampleRate); buffer.copyToChannel(data, 0); effects.set(event.kind, buffer);
+      const data = synthesizeEffect(kind, context.sampleRate);
+      buffer = context.createBuffer(1, data.length, context.sampleRate); buffer.copyToChannel(data, 0); effects.set(kind, buffer);
     }
     const source = context.createBufferSource(), gain = context.createGain();
-    source.buffer = buffer; gain.gain.value = event.strength * 0.85;
+    source.buffer = buffer; gain.gain.value = strength * 0.85;
     source.connect(gain); gain.connect(master); voices.add(source); voiceGains.set(source, gain);
     source.onended = () => { source.disconnect(); gain.disconnect(); voices.delete(source); voiceGains.delete(source); };
     source.start();
@@ -182,7 +198,7 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
     }
     applyVolume();
   }
-  function step(dt: number, state: RideAudioState) { for (const event of events.step(dt, state)) play(event); }
+  function step(dt: number, state: RideAudioState) { for (const event of events.step(dt, state)) play(event.kind, event.strength); }
   function mix(state: RideAudioState, mode: RideMode = 'skate') {
     if (!context || loops.length !== 4) return;
     const levels = rideMix(state, mode);
@@ -207,6 +223,7 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
     preferences,
     get available() { return !unavailable; },
     setRunning, step, mix, reset, dispose,
+    playTutorialComplete() { play('tutorialComplete', 0.65); },
     setMuted(muted: boolean) { preferences.muted = muted; save(); applyVolume(); },
     setVolume(volume: number) { if (Number.isFinite(volume)) { preferences.volume = Math.max(0, Math.min(1, volume)); save(); applyVolume(); } },
   };

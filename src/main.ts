@@ -92,7 +92,12 @@ async function main() {
   await preloadCharacterFace(character);
   const player = createBoardPlayer(scene, world, ramp,mode,character,boardStyle);
   const tutorial = createTutorial(loadRideDifficulty());
-  const renderTutorial = createTutorialView(tutorial, track => {
+  const renderTutorial = createTutorialView(tutorial, (track, restartCourse) => {
+    if (restartCourse) {
+      player.reset(ramp.spawn);
+      syncRunReset();
+      hudElapsed = 0.1;
+    }
     tutorial.start(player, tricks.state, track);
     renderTutorial();
     startSession();
@@ -142,6 +147,7 @@ async function main() {
   let coursePrintDirty = true;
   let heldWeapons = true;
   let hudElapsed = 0;
+  let showFinishAt = 0;
   const cameraToggle=document.getElementById('camera-toggle') as HTMLButtonElement;
   function updateCamera(dt:number,snap=false) {
     const direction=ramp.directionAt?.(player.renderPosition,courseDirection,20);
@@ -260,15 +266,28 @@ async function main() {
     menu.ride();
   }
 
+  function syncRunReset() {
+    if (audioResetCount !== player.resetCount) {
+      audio.reset(); controller.reset(); tricks.reset(); particles.clear(); nitroEffects.reset();
+      effect.landings = player.landingCount; audioResetCount = player.resetCount;
+      chase.snap(player.position, ramp.directionAt?.(player.position, courseDirection));
+    }
+    if (scoreResetCount !== player.resetCount) {
+      newScoreRun(); hud.newRun(); scoreResetCount = player.resetCount;
+    }
+  }
+
   menu.ready();
 
   function pause() {
     if (!running) return;
-    running = false; acc = 0; pausedSceneDirty = true;
+    running = false; acc = 0; pausedSceneDirty = !tutorial.complete;
     lastSteer = 0;
     audio.setRunning(false);
     commitScore();showScore();
-    input.clear(); controller.reset(); menu.pause();
+    input.clear(); controller.reset();
+    if (tutorial.complete) menu.finishTutorial(tutorial.track, mode);
+    else menu.pause();
   }
   window.addEventListener("keydown", event => {
     if (!running || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -317,6 +336,11 @@ async function main() {
       return;
     }
 
+    // Hold the rendered touchdown for a beat before bringing up the finish sheet.
+    if (tutorial.complete) {
+      if (now >= showFinishAt) pause();
+      return;
+    }
     const waitingForTutorial = tutorial.waiting(input.state.push, input.state.reset);
     if (waitingForTutorial) input.clear();
     const rideDt = waitingForTutorial ? 0 : raw;
@@ -347,13 +371,9 @@ async function main() {
 
       world.step();
       player.sync(false);
-      if (audioResetCount !== player.resetCount) {
-        audio.reset(); controller.reset(); tricks.reset(); particles.clear();nitroEffects.reset(); effect.landings=player.landingCount; audioResetCount = player.resetCount;
-        chase.snap(player.position,ramp.directionAt?.(player.position,courseDirection));
-      }
+      syncRunReset();
       audio.step(fixedDt, audioState());
       if (tutorial.index >= 0) tutorial.step(fixedDt, player, intent, tricks.state);
-      if (scoreResetCount !== player.resetCount) { newScoreRun(); hud.newRun(); scoreResetCount = player.resetCount; }
       const distance = ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward));
       score.step(tricks.state,{
         distance,
@@ -363,10 +383,10 @@ async function main() {
       particles.shift(player.originShift);
       acc -= fixedDt;
       if (tutorial.complete) {
-        renderTutorial();
-        pause();
-        menu.finishTutorial(tutorial.track, mode);
-        return;
+        audio.playTutorialComplete();
+        showFinishAt = performance.now() + 390;
+        acc = 0;
+        break;
       }
     }
 
@@ -379,7 +399,7 @@ async function main() {
     }
 
     renderTutorial();
-    player.render(acc / fixedDt, rideDt);
+    player.render(tutorial.complete ? 1 : acc / fixedDt, rideDt);
     audio.mix(audioState(),mode);
     ramp.directionAt?.(player.renderPosition,courseDirection);
     nitroEffects.update(rideDt,player.nitro,player.renderPosition,player.velocity,ramp.surfaceNormal,player.forward,courseDirection,player.crashed);
@@ -389,7 +409,7 @@ async function main() {
     emitEffects(rideDt);
     particles.update(rideDt, renderer.domElement.height, camera.fov);
     hudElapsed += raw;
-    if (hudElapsed >= 0.1) {
+    if (hudElapsed >= 0.1 || tutorial.complete) {
       hud.update(player.velocity, tricks.state, ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward)), player.grind, player.aerial,player.nitro);
       showScore();
       hudElapsed = 0;

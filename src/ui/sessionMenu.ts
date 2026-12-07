@@ -18,6 +18,13 @@ export function createSessionMenu(start: () => void, pause: () => void) {
   let opener: HTMLButtonElement | undefined;
   canvas.inert = true;
 
+  function openOverlay() {
+    canvas.inert = true;
+    hud.hidden = true;
+    overlay.hidden = false;
+    overlay.scrollTop = 0;
+  }
+
   function back() {
     if (page === setup) return;
     page.hidden = true;
@@ -87,7 +94,7 @@ export function createSessionMenu(start: () => void, pause: () => void) {
       page.hidden = true;
       page = finish;
       finish.hidden = false;
-      overlay.scrollTop = 0;
+      openOverlay();
       const extended = track === 'extended';
       document.getElementById('finish-note')!.textContent = extended ? 'Congrats on finishing the extended tutorial!' : 'Congrats on finishing the tutorial!';
       document.getElementById('finish-extended-label')!.textContent = extended ? 'Replay the extended tutorial' : 'Try the extended tutorial';
@@ -96,13 +103,10 @@ export function createSessionMenu(start: () => void, pause: () => void) {
       heading.focus({preventScroll:true});
     },
     pause() {
-      canvas.inert = true;
-      hud.hidden = true;
-      overlay.hidden = false;
+      openOverlay();
       document.getElementById('setup-title')!.textContent = 'Run paused';
       document.getElementById('course-change-note')!.hidden = false;
       startLabel.textContent = 'Resume ride';
-      overlay.scrollTop = 0;
       startButton.focus();
     },
   };
