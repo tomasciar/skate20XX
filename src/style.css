@@ -148,8 +148,6 @@ kbd { display: inline-block; border: 1px solid currentColor; border-bottom-width
 .paper-screen h3.session-keys-title { margin-top: 1rem; }
 .quick-keys { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .6rem; font-size: .83rem; font-weight: 650; }
 .quick-keys span { display: flex; align-items: center; gap: .45rem; }
-.option-row { display: grid; gap: .4rem; padding: .66rem 0; }
-.option-row select { border: 1px solid var(--ink); padding: .5rem .35rem; font-size: .84rem; }
 .range-row { display: flex; align-items: center; gap: .8rem; min-height: 2.3rem; border-bottom: 1px solid var(--paper-line); }
 .range-row input { margin-left: auto; width: 49%; min-width: 0; accent-color: var(--ink); }
 .range-row output { font: 700 .7rem/1 var(--mono); }

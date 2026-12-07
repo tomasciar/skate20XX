@@ -15,8 +15,6 @@ import { screenGrabFacing } from "./player/tricks/grabs";
 import { createChaseCamera } from "./camera/chase";
 import { createFirstPersonCamera } from "./camera/firstPerson";
 import { createGameAudio } from "./audio/sound";
-import { soundtrack } from "./audio/soundtrack";
-import type { TrackId } from "./audio/soundtrack";
 import type { RideAudioState } from "./audio/events";
 import { createHud } from "./ui/hud";
 import { createSky } from "./render/sky";
@@ -61,28 +59,18 @@ async function main() {
   const input = createInput(() => running);
   const controller = createController();
   const tricks = createTrickSystem();
-  const trackControl = document.getElementById("music-track") as HTMLSelectElement;
-  const musicControl = document.getElementById("music-volume") as HTMLInputElement;
-  const effectsControl = document.getElementById("effects-volume") as HTMLInputElement;
-  for (const track of soundtrack) trackControl.add(new Option(track.title + " · " + track.style, track.id));
-  const audio = createGameAudio({ onTrackChange: id => { trackControl.value = id; } });
+  const audio = createGameAudio();
   const muteButton = document.getElementById("audio-mute") as HTMLButtonElement;
   const volumeControl = document.getElementById("audio-volume") as HTMLInputElement;
   function syncAudioControls() {
     muteButton.textContent = audio.available ? "Mute audio" : "Audio unavailable";
     muteButton.setAttribute("aria-pressed", String(audio.preferences.muted));
     muteButton.setAttribute("aria-label", "Mute audio");
-    for (const control of [muteButton, volumeControl, trackControl, musicControl, effectsControl]) control.disabled = !audio.available;
-    trackControl.value = audio.preferences.track;
-    musicControl.value = String(Math.round(audio.preferences.music * 100));
-    effectsControl.value = String(Math.round(audio.preferences.effects * 100));
+    muteButton.disabled = volumeControl.disabled = !audio.available;
     volumeControl.value = String(Math.round(audio.preferences.volume * 100));
   }
   function toggleMute() { audio.setMuted(!audio.preferences.muted); syncAudioControls(); }
   muteButton.addEventListener("click", toggleMute);
-  musicControl.addEventListener("input", () => audio.setMusic(Number(musicControl.value) / 100));
-  effectsControl.addEventListener("input", () => audio.setEffects(Number(effectsControl.value) / 100));
-  trackControl.addEventListener("change", () => audio.selectTrack(trackControl.value as TrackId));
   volumeControl.addEventListener("input", () => { audio.setVolume(Number(volumeControl.value) / 100); });
   syncAudioControls();
 
@@ -382,7 +370,7 @@ async function main() {
     }
 
     player.render(acc / fixedDt, raw);
-    audio.mix(audioState());
+    audio.mix(audioState(),mode);
     ramp.directionAt?.(player.renderPosition,courseDirection);
     nitroEffects.update(raw,player.nitro,player.renderPosition,player.velocity,ramp.surfaceNormal,player.forward,courseDirection,player.crashed);
     updateCamera(raw);

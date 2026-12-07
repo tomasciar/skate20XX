@@ -137,11 +137,9 @@ Best scores are stored only in this browser (`localStorage`), so they do not fol
 
 ## Sound
 
-Audio starts after clicking or pressing Enter to ride. Separate, band-limited wheel rumble and soft wind textures respond to actual speed; a gentle airborne wind baseline keeps jumps from going silent; rolling stops in the air, rail grinding has a metallic scrape, and braking/carving add a wheel scrub. Push strokes, ollies, tricks, landings, rail catches/exits, and bails have distinct effects triggered by physics transitions. Ollie clicks follow successful physics pops, including rail exits, so grade changes and suspension contact chatter stay quiet.
+Audio starts on drop-in. Skate wheels make a quiet pavement rumble that changes with ground speed. It fades during jumps and rail grinds. Snowboards have a soft glide, and carving, slides, and rail contact have their own sounds. Push strokes, ollies, landings and bails use short, distinct cues. A landing has two closely spaced truck impacts.
 
-The original playlist opens with **Double Parked**, a double-tracked skate-punk instrumental, and **After the Last Train**, a swung hip-hop cut with electric piano. Both recordings ship with the game and begin streaming on drop-in. The soundtrack advances automatically. Open **Mix** beside the master volume to pick a track or adjust the music and effects independently. Set either slider to zero to silence that part of the mix.
-
-Press M or use the Sound button to mute both. The master volume, mix, track selection and mute setting persist locally. Pausing, changing tabs, or losing focus fades and suspends audio; resuming reuses the audio graph. Ollies and landings use short, unpitched wood/truck "chk" contacts, with a second truck contact on landing. Metallic rail clinks use brief resonant transients. Wind stays quiet, and output filtering removes hiss and excess bass. Effects are synthesized locally with Web Audio. To regenerate the original stereo recordings, run `node scripts/renderSoundtrack.mjs` with ffmpeg installed. If audio is unavailable, the game remains playable.
+Press M to mute, or adjust **Volume** in **Options**. Volume and mute persist across visits. Pausing or switching tabs fades the game audio. All sounds are synthesized locally with Web Audio.
 
 ## Environment collision
 

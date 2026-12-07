@@ -1,7 +1,6 @@
 import { LANDING_SPEED } from '../src/player/movement/speed.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { soundtrack } from '../src/audio/soundtrack.ts';
 import { synthesizeLoop } from '../src/audio/textures.ts';
 import type { RideTexture } from '../src/audio/textures.ts';
 import { createSoundEvents } from '../src/audio/events.ts';
@@ -90,6 +89,10 @@ test('mix responds to speed and removes road sounds in air and on rails', () => 
   assert.ok(rideMix({ ...base, speed: 80 }).wind > rideMix(base).wind);
   assert.equal(rideMix({ ...base, grounded: false }).roll, 0);
   assert.equal(rideMix({ ...base, grinding: true }).roll, 0);
+  assert.equal(rideMix({ ...base, bail: true }).roll, 0);
+  assert.ok(rideMix(base).roll > rideMix({ ...base, speed: 1 }).roll);
+  assert.equal(rideMix(base,'snowboard').roll, 0);
+  assert.ok(rideMix(base,'snowboard').wind > rideMix(base).wind);
   assert.ok(rideMix({ ...base, grinding: true }).grind > 0);
   assert.ok(rideMix({ ...base, braking: true }).skid > 0);
 });
@@ -120,7 +123,6 @@ class FakeContext {
   gains: Node[] = []; sources: Node[] = [];
   createGain() { const node = new Node(); this.gains.push(node); return node; }
   createBufferSource() { const node = new Node(); this.sources.push(node); return node; }
-  createMediaElementSource() { return new Node(); }
   createBiquadFilter() { return new Node(); }
   createDynamicsCompressor() { return new Node(); }
   createBuffer(_channels: number, length: number) {
@@ -131,25 +133,30 @@ class FakeContext {
   async suspend() { this.state = 'suspended'; }
   async close() { this.state = 'closed'; }
 }
-class FakeMedia {
-  src = ''; paused = true; plays = 0; onended: (() => void) | null = null;
-  async play() { this.paused = false; this.plays++; }
-  pause() { this.paused = true; }
-  removeAttribute() { this.src = ''; }
-  load() {}
-}
-const defaultMix = { music: 0.75, effects: 0.36, track: 'double-parked' };
 function memoryStorage() {
   const values = new Map<string, string>();
   return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value) } as Storage;
 }
 
+test('the single volume slider preserves existing settings and the effective level of mixer saves', () => {
+  const storage = memoryStorage();
+  storage.setItem('skate5-audio', JSON.stringify({ muted: false, volume: 0.8 }));
+  assert.deepEqual(readAudioPreferences(storage), { muted: false, volume: 0.8 });
+  storage.setItem('skate20XX-audio', JSON.stringify({ muted: true, volume: 0.8, effects: 0.25, music: 0.7 }));
+  const audio = createGameAudio({ storage });
+  assert.deepEqual(audio.preferences, { muted: true, volume: 0.2 });
+  audio.setMuted(false);
+  assert.deepEqual(readAudioPreferences(storage), { muted: false, volume: 0.2 });
+  audio.setVolume(0.5);
+  assert.deepEqual(readAudioPreferences(storage), { muted: false, volume: 0.5 });
+});
+
 test('audio initializes on start only, remembers controls, mutes, pauses, and frees sources', async () => {
   const context = new FakeContext(), storage = memoryStorage(); let creations = 0;
-  const audio = createGameAudio({ storage, createMedia: () => new FakeMedia() as unknown as HTMLAudioElement, createContext: () => { creations++; return context as unknown as AudioContext; } });
+  const audio = createGameAudio({ storage, createContext: () => { creations++; return context as unknown as AudioContext; } });
   assert.equal(creations, 0);
   audio.setVolume(0.3); audio.setMuted(true);
-  assert.deepEqual(readAudioPreferences(storage), { muted: true, volume: 0.3, ...defaultMix });
+  assert.deepEqual(readAudioPreferences(storage), { muted: true, volume: 0.3 });
   audio.setRunning(true); await Promise.resolve();
   assert.equal(creations, 1); assert.equal(context.sources.length, 4); assert.equal(context.gains[0]!.gain.value, 0);
   audio.step(dt, base); audio.step(dt, { ...base, grounded: false, verticalSpeed: 7, ollieCount: 1 });
@@ -167,44 +174,8 @@ test('audio initializes on start only, remembers controls, mutes, pauses, and fr
   assert.ok(context.sources.every(source => source.stopped));
 });
 
-test('playlist starts on drop-in, pauses in place, advances, and saves its mix and track', () => {
-  const storage = memoryStorage(), media = new FakeMedia(), context = new FakeContext();
-  storage.setItem('skate5-audio', JSON.stringify({ muted: false, volume: 0.82 }));
-  let mediaCreations = 0;
-  const changed: string[] = [];
-  const audio = createGameAudio({
-    storage, createContext: () => context as unknown as AudioContext, onTrackChange: id => changed.push(id),
-    createMedia: () => { mediaCreations++; return media as unknown as HTMLAudioElement; },
-  });
-  assert.equal(audio.preferences.volume, 0.82);
-  audio.setMusic(0);
-  audio.selectTrack('after-the-last-train');
-  audio.setRunning(true);
-  assert.equal(mediaCreations, 0, 'music at zero should not request a track');
-  audio.setMusic(0.65);
-  assert.equal(media.src, soundtrack[1].url);
-  assert.equal(media.paused, false);
-  audio.setEffects(0.22);
-  audio.reset();
-  assert.equal(media.plays, 1, 'a run restart should leave the recording playing');
-  audio.setRunning(false);
-  assert.equal(media.paused, true);
-  audio.setRunning(true);
-  assert.equal(media.src, soundtrack[1].url);
-  assert.equal(media.plays, 2);
-  media.onended?.();
-  assert.equal(media.src, soundtrack[0].url);
-  assert.deepEqual(changed, ['after-the-last-train', 'double-parked']);
-  audio.setMuted(true);
-  assert.equal(media.paused, true);
-  assert.deepEqual(readAudioPreferences(storage), { muted: true, volume: 0.82, music: 0.65, effects: 0.22, track: 'double-parked' });
-  audio.dispose();
-  assert.equal(media.onended, null);
-  assert.equal(media.src, '');
-});
-
 test('blocked storage and unavailable audio leave the game usable', () => {
-  assert.deepEqual(readAudioPreferences({ getItem() { throw new Error('blocked'); } }), { muted: false, volume: 0.55, ...defaultMix });
+  assert.deepEqual(readAudioPreferences({ getItem() { throw new Error('blocked'); } }), { muted: false, volume: 0.55 });
   const audio = createGameAudio({ storage: memoryStorage(), createContext() { throw new Error('unavailable'); } });
   audio.setRunning(true); assert.equal(audio.available, false);
   assert.doesNotThrow(() => { audio.mix(base); audio.step(dt, base); audio.setMuted(true); audio.dispose(); });
