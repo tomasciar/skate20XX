@@ -1,0 +1,66 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createSessionMenu} from '../src/ui/sessionMenu.ts';
+
+test('setup, guide and options wait for a deliberate drop-in and return focus to their opener', () => {
+  const prior = new Map(['document','window','Element'].map(key => [key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+  let focus = '';
+  class Control extends EventTarget {
+    id: string;
+    hidden = false;
+    disabled = false;
+    inert = false;
+    textContent = '';
+    constructor(id: string) { super(); this.id = id; }
+    focus() { focus = this.id; }
+    querySelector(selector: string) { return node(this.id.replace('-screen', selector === 'h2' ? '-title' : '-back')); }
+    closest() { return this.id === 'rider-select' ? this : null; }
+    click() { this.dispatchEvent(new Event('click')); }
+  }
+  const nodes = new Map<string,Control>();
+  function node(id: string) {
+    if (!nodes.has(id)) nodes.set(id,new Control(id));
+    return nodes.get(id)!;
+  }
+  const keyboard = new EventTarget();
+  function key(code: string, target?: Control) {
+    const event = Object.assign(new Event('keydown',{cancelable:true}), {code});
+    if (target) Object.defineProperty(event,'target',{value:target});
+    keyboard.dispatchEvent(event);
+  }
+  Object.assign(globalThis, {document:{getElementById:node},window:keyboard,Element:Control});
+  try {
+    for (const id of ['hud','controls-screen','options-screen']) node(id).hidden = true;
+    node('start-ride').disabled = true;
+    let rides = 0;
+    const menu = createSessionMenu(() => {rides++; menu.ride();}, () => menu.pause());
+    key('Enter');
+    assert.equal(rides,0,'loading is not playable');
+    menu.ready();
+    key('Escape'); key('Enter',node('rider-select')); node('overlay').click();
+    assert.equal(rides,0,'editing or dismissing a selector must not start the session');
+    for (const name of ['controls','options']) {
+      node('open-' + name).click();
+      assert.ok(node('setup-screen').hidden); assert.equal(focus,name + '-title');
+      key('Enter'); assert.equal(rides,0);
+      if (name === 'controls') key('Escape'); else node(name + '-back').click();
+      assert.ok(menu.showsSetup); assert.equal(focus,'open-' + name);
+    }
+    node('start-ride').click();
+    assert.equal(rides,1); assert.ok(node('overlay').hidden); assert.ok(!node('hud').hidden);
+    assert.equal(focus,'game');
+    key('Escape');
+    assert.ok(menu.showsSetup); assert.ok(node('hud').hidden);
+    assert.equal(node('start-label').textContent,'Resume ride'); assert.equal(focus,'start-ride');
+    node('open-controls').click(); key('Escape');
+    assert.ok(menu.showsSetup); assert.equal(rides,1,'closing a paused guide must not resume');
+    key('Escape');
+    assert.equal(rides,2); assert.equal(focus,'game');
+    node('pause-ride').click(); assert.ok(menu.showsSetup);
+  } finally {
+    for (const [key,descriptor] of prior) {
+      if (descriptor) Object.defineProperty(globalThis,key,descriptor);
+      else delete (globalThis as Record<string,unknown>)[key];
+    }
+  }
+});

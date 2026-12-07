@@ -11,20 +11,7 @@ export function createHud() {
   const nitroEl=document.getElementById('nitro');
   const distanceEl = document.getElementById("distance")!;
   const trickEl = document.getElementById("trick")!;
-  const overlay = document.getElementById("overlay")!;
   const airMode = document.getElementById("air-mode")!;
-
-  function hideOverlay() {
-    overlay.classList.add("hidden");
-  }
-
-  function showOverlay() {
-    overlay.classList.remove("hidden");
-    overlay.querySelector("h2")!.textContent = "PAUSED";
-    overlay.querySelector("#overlay-description")!.textContent = "Press Enter to resume, or choose a course for a new run.";
-    const button = document.getElementById("start-ride");
-    if (button) button.textContent = "Resume";
-  }
 
   /** Airs per run that show the flip-mode hint. */
   const FLIP_HINTS=2;
@@ -105,9 +92,9 @@ export function createHud() {
 
   function setMode(mode:RideMode) {
     const title=MODE_TITLES[mode];document.title=title;
-    document.querySelector('#hud h1')!.textContent=title;
-    const heading=overlay.querySelector('h2')!;
-    if(heading.textContent!=='PAUSED')heading.textContent=title;
+    document.querySelector('.wordmark')!.setAttribute('aria-label', title);
+    document.getElementById('wordmark-base')!.textContent = mode === 'skate' ? 'skate' : 'SNOW';
+    document.getElementById('wordmark-suffix')!.textContent = mode === 'skate' ? '20XX' : '5';
   }
-  return { update, newRun, hideOverlay, showOverlay, setMode, setScore, setPoints, clearPoints, overlay };
+  return { update, newRun, setMode, setScore, setPoints, clearPoints };
 }

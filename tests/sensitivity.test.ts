@@ -40,7 +40,7 @@ test('the previous shared preference carries into all three sliders until they a
   assert.equal(storage.values.get(LEGACY_SENSITIVITY_STORAGE_KEY),'1.4');
 });
 
-test('grouped sliders restore saved values, update independently, announce their values, and release pointer focus',()=>{
+test('grouped sliders restore saved values, update independently, announce their values, and retain focus in Options',()=>{
   class Slider extends EventTarget {
     value='';min='';max='';step='';blurs=0;attributes=new Map<string,string>();
     setAttribute(name:string,value:string){this.attributes.set(name,value);}
@@ -69,7 +69,7 @@ test('grouped sliders restore saved values, update independently, announce their
     assert.equal(outputs.carve.textContent,'2.00×');assert.equal(outputs.flip.textContent,'0.50×');assert.equal(outputs.turn.textContent,'1.25×');
     assert.equal(sliders.flip.attributes.get('aria-valuetext'),'0.50 times');
     assert.equal(sliders.flip.blurs,0,'keyboard users must be able to adjust repeatedly');
-    sliders.flip.dispatchEvent(new Event('pointerup'));assert.equal(sliders.flip.blurs,1);
+    sliders.flip.dispatchEvent(new Event('pointerup'));assert.equal(sliders.flip.blurs,0);
     changes[0].carve=99;assert.equal(control.values.carve,2,'callback snapshots must not mutate the controls');
     control.dispose();sliders.carve.value='.5';sliders.carve.dispatchEvent(new Event('input'));assert.equal(changes.length,4);
   } finally {

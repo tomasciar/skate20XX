@@ -16,7 +16,7 @@ export function createBoardControls(initial:BoardStyleId,onChange:(style:BoardSt
   function change() {
     const next=select.value;
     if(isBoardStyleId(next)&&next!==style){style=next;saveBoardStyle(style);onChange(style);}
-    display();select.blur();
+    display();
   }
   select.addEventListener('change',change);display();
   return {get style(){return style;},dispose(){select.removeEventListener('change',change);}};

@@ -27,7 +27,7 @@ test('board design preferences validate stored values and stay independent of ch
   assert.equal(loadBoardStyle(blocked),'classic');assert.doesNotThrow(()=>saveBoardStyle('neon',blocked));
 });
 
-test('board selector saves valid changes once, updates its swatch and gives keyboard focus back',()=>{
+test('board selector saves valid changes once, updates its swatch and keeps focus in the menu',()=>{
   class Select extends EventTarget {
     value='';title='';options:{value:string;textContent:string}[]=[];blurs=0;
     replaceChildren(...options:{value:string;textContent:string}[]){this.options=options;}
@@ -43,7 +43,7 @@ test('board selector saves valid changes once, updates its swatch and gives keyb
     select.value='midnight';select.dispatchEvent(new Event('change'));assert.deepEqual(changes,['midnight']);assert.equal(loadBoardStyle(),'midnight');
     assert.equal(select.title,boardStyle('midnight').description);assert.ok(swatch.style.background.includes('#e5dcc5'));
     select.dispatchEvent(new Event('change'));assert.equal(changes.length,1);
-    select.value='invalid';select.dispatchEvent(new Event('change'));assert.equal(select.value,'midnight');assert.equal(changes.length,1);assert.equal(select.blurs,3);
+    select.value='invalid';select.dispatchEvent(new Event('change'));assert.equal(select.value,'midnight');assert.equal(changes.length,1);assert.equal(select.blurs,0);
     controls.dispose();select.value='neon';select.dispatchEvent(new Event('change'));assert.equal(changes.length,1);
   } finally {
     if(oldDocument)globalThis.document=oldDocument;else delete (globalThis as Record<string,unknown>).document;

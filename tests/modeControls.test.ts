@@ -11,7 +11,7 @@ test('mode preferences persist, validate old values, and tolerate blocked storag
   assert.equal(loadRideMode(blocked),'skate');assert.doesNotThrow(()=>saveRideMode('snowboard',blocked));
 });
 
-test('mode buttons update selection, theme and saved preference once without capturing game keyboard focus',()=>{
+test('mode buttons update selection, theme and saved preference once while keeping menu keyboard focus',()=>{
   class Button extends EventTarget {
     dataset:{mode:string};attributes=new Map<string,string>();blurs=0;
     constructor(mode:string){super();this.dataset={mode};}
@@ -29,7 +29,7 @@ test('mode buttons update selection, theme and saved preference once without cap
     assert.deepEqual(changes,['snowboard']);assert.equal(controls.mode,'snowboard');
     assert.equal(document.documentElement.dataset.mode,'snowboard');assert.equal(loadRideMode(),'snowboard');
     assert.equal(buttons[0]!.attributes.get('aria-pressed'),'false');assert.equal(buttons[1]!.attributes.get('aria-pressed'),'true');
-    assert.equal(buttons[1]!.blurs,1);
+    assert.equal(buttons[1]!.blurs,0);
     buttons[1]!.dispatchEvent(new Event('click'));assert.equal(changes.length,1);
     buttons[0]!.dispatchEvent(new Event('click'));assert.deepEqual(changes,['snowboard','skate']);
     controls.dispose();buttons[1]!.dispatchEvent(new Event('click'));assert.equal(changes.length,2);

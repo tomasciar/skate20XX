@@ -11,18 +11,18 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Click or press Enter to start.
+Open the URL printed by Vite. Session setup lets you pick a rider, deck, course and ride mode while the clock is stopped. Open **Controls** for the keyboard guide or **Options** for audio, camera and handling. Select **Drop in** to start. During a run, click **Pause** or press **Esc** to return to those screens.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
-| **W / S** | Push / brake |
+| **W / S** | Push / brake into a boardslide |
 | **A / D** | Carve on the road; freely rotate in the air (180s / 360s); balance on rails |
 | **Space** | Hold to crouch, release to ollie |
 | **Space** (air) | Toggle flip mode: W/S front/backflip, A/D barrel roll, combine for diagonals; press again to return to A/D steering |
-| **Arrow keys** (air) | Up shove-it, down 180, left kickflip, right heelflip; diagonals varial / hardflip |
-| **Shift + arrows** (air) | Press a screen direction to choose a grab/tweak; hold to lock it through spins |
+| **Arrow keys** (air) | Hold a screen direction for a grab or tweak |
+| **Shift + arrows** (air) | Up shove-it, down 180, left kickflip, right heelflip, diagonals varial or hardflip |
 | **R** | Activate nitro (also works while holding Shift) |
 | **Tab** | Restart the run |
 | **Esc** | Pause / resume |
@@ -33,7 +33,7 @@ The start/pause menu groups three sensitivity sliders, each ranging from 0.5× t
 
 The default camera automatically follows the rider and eases around the road’s bends at a fixed follow distance. Press V or use First person in the start/pause menu for a raw eye-level view. It follows the animated head position and board-facing orientation, including full spins and flips, with a wider field of view. The head is hidden only during the first-person render; the body and board remain visible. Crashes temporarily use the chase camera, and restarting restores the selected view. WASD controls the skater; there is no manual camera aiming.
 
-Choose Boy or Girl and a Workshop, Night Circuit, Sakura, Alpine or Midnight board in the start/pause menu. Riders and board designs work in both skate and snowboard mode. Changing either preserves the current run and momentum. The paused portrait shows the selected rider. Each selection is saved separately.
+Choose Boy or Girl and a Workshop, Night Circuit, Sakura, Alpine or Midnight board in session setup. The cover shows the selected rider and deck together. Each selection saves separately and works in both ride modes. Changing riders or decks during a pause preserves your momentum when you resume.
 
 ## Builds
 
@@ -235,7 +235,7 @@ downhill: the nose in one stance, the tail when riding switch. It never adds thr
 back up the course, even if you are rolling backward. The direction follows local
 course bends. On rails, thrust stays along the rail toward downhill; in the air,
 it stays in the course plane while gravity continues normally. R works the same
-with or without Shift, in both riding modes and during tricks. Cyan trails follow
+with or without Shift, in both riding modes and during tricks. Orange trails follow
 the boost direction, and the camera FOV widens smoothly before settling back.
 The effects reuse the fixed particle pool. **Tab** restarts the run; it keeps normal keyboard
 focus navigation while a menu control or text field is focused.

@@ -10,7 +10,7 @@ test('held weapons default to visible and the preference tolerates disabled stor
   assert.equal(loadWeaponVisibility(blocked),true);assert.doesNotThrow(()=>saveWeaponVisibility(false,blocked));
 });
 
-test('weapon toggle restores the saved state, updates accessibility, persists and returns keyboard focus',()=>{
+test('weapon toggle restores the saved state, updates accessibility, persists and retains menu focus',()=>{
   class Button extends EventTarget {
     attributes=new Map<string,string>();blurs=0;
     setAttribute(name:string,value:string){this.attributes.set(name,value);}
@@ -23,7 +23,7 @@ test('weapon toggle restores the saved state, updates accessibility, persists an
   try {
     const control=createWeaponControls(shown=>changes.push(shown));
     assert.deepEqual(changes,[false]);assert.equal(button.attributes.get('aria-pressed'),'false');
-    button.dispatchEvent(new Event('click'));assert.equal(control.shown,true);assert.equal(button.blurs,1);
+    button.dispatchEvent(new Event('click'));assert.equal(control.shown,true);assert.equal(button.blurs,0);
     assert.equal(values.get(WEAPON_STORAGE_KEY),'on');assert.equal(button.attributes.get('aria-pressed'),'true');
     control.dispose();button.dispatchEvent(new Event('click'));assert.deepEqual(changes,[false,true]);
   } finally {

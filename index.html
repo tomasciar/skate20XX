@@ -2,114 +2,132 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#191916" />
     <title>skate20XX</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="icon" href="/favicon.svg" />
   </head>
   <body>
-    <div id="app">
+    <main id="app">
       <canvas id="game" tabindex="-1" aria-label="Downhill skating game"></canvas>
-      <div id="hud">
+      <div id="hud" hidden>
         <div class="hud-top">
-          <h1>skate20XX</h1>
-          <div class="hud-stats">
-            <div class="speed"><span id="speed">0</span> mph</div>
-            <div class="distance"><span id="distance">0</span> m</div>
-            <div id="nitro" class="nitro">R · NITRO READY</div>
-            <div class="score"><span id="score">0</span> pts</div>
-            <div class="best" id="best-row"><span id="best-label">Best</span> <span id="best">0</span></div>
+          <div class="scoreboard">
+            <div class="score"><span id="score">0</span> <small>pts</small></div>
+            <div id="best-row"><span id="best-label">Best</span> <span id="best">0</span></div>
           </div>
+          <button id="pause-ride" type="button" aria-label="Pause game (Escape)"><span class="pause-glyph" aria-hidden="true"></span>Pause <kbd>Esc</kbd></button>
         </div>
         <div id="time-trial" hidden></div>
         <div id="trick" class="trick"></div>
         <div id="trick-points" class="trick-points" aria-hidden="true"></div>
         <div id="air-mode" role="status" hidden></div>
         <div id="grind-balance" role="meter" aria-label="Grind balance" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
-        <div class="hud-bottom">
-          <p>W push · A/D carve · Hold S boardslide, release + A/D to choose stance · Space crouch/ollie · Ground: ↑/↓ manuals · ←/→ grabs · Air: arrows grab · Shift + arrows board tricks (hold for double/triple/quad, chain as many as fit) · Space toggles WASD flips · R nitro · Tab restart · Esc pause · M mute · V camera</p>
+        <div class="telemetry">
+          <div class="speed"><span id="speed">0</span> <small>mph</small></div>
+          <div class="distance"><span id="distance">0</span> m</div>
+          <div id="nitro">R · Nitro ready</div>
         </div>
       </div>
-      <div id="mode-controls" role="group" aria-label="Board mode">
-        <button type="button" data-mode="skate" aria-pressed="true">Skate</button>
-        <button type="button" data-mode="snowboard" aria-pressed="false">Snowboard</button>
-      </div>
-      <div id="character-controls">
-        <label for="rider-select">Rider</label>
-        <select id="rider-select" aria-label="Rider character"></select>
-      </div>
-      <div id="board-controls">
-        <label for="board-select">Board</label>
-        <span id="board-swatch" aria-hidden="true"></span>
-        <select id="board-select" aria-label="Board design"></select>
-      </div>
-      <div id="ride-settings">
-        <details id="settings-drawer">
-          <summary>Ride settings</summary>
-          <div id="hud-options" role="group" aria-label="Game options">
-            <button type="button" data-option="controls" aria-pressed="true" title="Show or hide the key guide at the bottom of the screen">Show controls</button>
-            <button type="button" data-option="tricks" aria-pressed="true" title="Show or hide trick, grind and landing names in the middle of the screen">Show trick names</button>
-            <button id="weapon-toggle" hidden type="button" aria-pressed="true" title="Show or hide the rider's sword or bat">Show held weapons</button>
-            <button id="camera-toggle" type="button" aria-pressed="false" title="Switch camera view (V)">First person · V</button>
-            <fieldset class="sensitivity-settings">
-              <legend>Movement sensitivity</legend>
-              <div class="sensitivity-setting">
-                <label for="carve-sensitivity">Carve speed <output id="carve-sensitivity-value" for="carve-sensitivity" aria-hidden="true">1.00×</output></label>
-                <input id="carve-sensitivity" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="carve-sensitivity-hint" />
-                <span id="carve-sensitivity-hint" class="sensitivity-hint">Ground steering</span>
-              </div>
-              <div class="sensitivity-setting">
-                <label for="flip-sensitivity">Flip speed <output id="flip-sensitivity-value" for="flip-sensitivity" aria-hidden="true">1.00×</output></label>
-                <input id="flip-sensitivity" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="flip-sensitivity-hint" />
-                <span id="flip-sensitivity-hint" class="sensitivity-hint">Flips &amp; rolls in flip mode</span>
-              </div>
-              <div class="sensitivity-setting">
-                <label for="turn-sensitivity">Turn speed <output id="turn-sensitivity-value" for="turn-sensitivity" aria-hidden="true">1.00×</output></label>
-                <input id="turn-sensitivity" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="turn-sensitivity-hint" />
-                <span id="turn-sensitivity-hint" class="sensitivity-hint">Air steering &amp; boardslide turns</span>
-              </div>
-              <div class="sensitivity-limits"><span>0.5×</span><span>Default 1×</span><span>2×</span></div>
-            </fieldset>
-          </div>
-        </details>
-        <figure id="rider-preview">
-          <img id="rider-portrait" width="192" height="224" alt="Rider face close-up" />
-          <figcaption><span id="rider-portrait-name"></span><span>3D face close-up</span></figcaption>
-        </figure>
-      </div>
-      <div id="audio-controls" role="group" aria-label="Game audio">
-        <button id="audio-mute" type="button" aria-pressed="false">Sound on · M</button>
-        <input id="audio-volume" type="range" min="0" max="100" step="1" value="55" aria-label="Master volume" />
-        <button id="mix-button" type="button" popovertarget="soundtrack-mixer" aria-label="Soundtrack and effects mix">Mix</button>
-        <fieldset id="soundtrack-mixer" popover="auto">
-          <legend>Soundtrack</legend>
-          <label for="music-track">Track</label>
-          <select id="music-track"></select>
-          <label for="music-volume">Music</label>
-          <input id="music-volume" type="range" min="0" max="100" value="75" />
-          <label for="effects-volume">Effects</label>
-          <input id="effects-volume" type="range" min="0" max="100" value="36" />
-        </fieldset>
-      </div>
+
       <div id="overlay">
-        <div class="overlay-card">
-          <p id="edition-label" hidden></p>
-          <h2>skate20XX</h2>
-          <label class="course-choice" for="course-select">Course
-            <select id="course-select" title="Start a new run on this course">
-              <option value="classic">Classic downhill</option>
-              <option value="nyc">New York City</option>
-            </select>
-          </label>
-          <p id="trial-goal" hidden></p>
-          <p id="overlay-description">Hold W to push. A and D carve. Hold and release Space to ollie.</p>
-          <p id="overlay-best" class="overlay-best" hidden></p>
-          <details class="key-guide"><summary>Keyboard controls</summary><p class="overlay-keys">W push · A / D carve · Hold S to boardslide<br />Release S, then tap A to face left or D to face right<br />Hold & release Space to ollie, including from manuals<br />Ground: hold ↑ nose manual · ↓ manual · ←/→ grabs<br />Air: arrows grab · Shift + arrows board tricks, hold for doubles to quads, chain them<br />Space toggles W/S flips + A/D rolls<br />R nitro<br />Esc pause · Tab restart · M mute · V camera</p></details>
-          <button id="start-ride" type="button" disabled>Loading course…</button>
+        <div class="menu-shell">
+          <header class="masthead">
+            <h1 class="wordmark" aria-label="skate20XX"><span id="wordmark-base">skate</span><em id="wordmark-suffix">20XX</em></h1>
+            <span id="edition-label" hidden></span>
+          </header>
+
+          <section id="setup-screen" class="spread" aria-labelledby="setup-title">
+            <figure class="cover">
+              <canvas id="course-print" width="640" height="480" aria-hidden="true"></canvas>
+              <div class="print-dots" aria-hidden="true"></div>
+              <span class="crop-mark" aria-hidden="true"></span>
+              <canvas id="rider-portrait" width="520" height="600" role="img" aria-label="Selected rider and board"></canvas>
+              <figcaption><span class="cover-label">Rider</span><strong id="rider-portrait-name"></strong></figcaption>
+            </figure>
+            <div class="setup-sheet">
+              <h2 id="setup-title">Session setup</h2>
+              <fieldset id="loadout" disabled>
+                <legend class="sr-only">Session loadout</legend>
+                <div id="mode-controls" role="group" aria-label="Ride mode">
+                  <button type="button" data-mode="skate" aria-pressed="true">Skate</button>
+                  <button type="button" data-mode="snowboard" aria-pressed="false">Snowboard</button>
+                </div>
+                <label class="choice" for="rider-select"><span>Rider</span><select id="rider-select"></select></label>
+                <label class="choice" for="board-select"><span>Deck</span><span class="select-wrap"><i id="board-swatch" aria-hidden="true"></i><select id="board-select"></select></span></label>
+                <label class="choice" for="course-select"><span>Course</span><select id="course-select"><option value="classic">Classic downhill</option><option value="nyc">New York City</option></select></label>
+              </fieldset>
+              <p id="course-change-note" class="sheet-note" hidden>Switching courses opens a new session.</p>
+              <p id="trial-goal" class="sheet-note" hidden></p>
+              <p id="overlay-best" class="sheet-note" hidden></p>
+              <div class="session-actions">
+                <button id="start-ride" class="start" type="button" disabled><span id="start-label">Loading course…</span><span aria-hidden="true">➜</span></button>
+                <div class="menu-links">
+                  <button id="open-controls" type="button"><i class="keyboard-icon" aria-hidden="true"></i>Keyboard controls</button>
+                  <button id="open-options" type="button"><i class="sliders-icon" aria-hidden="true"></i>Options</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="controls-screen" class="manual paper-screen" aria-labelledby="controls-title" hidden>
+            <div class="screen-heading"><h2 id="controls-title" tabindex="-1">Controls</h2><button class="back" data-back type="button">← Back</button></div>
+            <div class="manual-columns">
+              <section><h3>On the ground</h3>
+                <div class="steering-guide">
+                  <div class="key-cluster" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+                  <dl class="steering-legend"><div><dt>W</dt><dd>Push</dd></div><div><dt>A / D</dt><dd>Carve or balance a grind</dd></div><div><dt>Hold S</dt><dd>Boardslide</dd></div></dl>
+                  <p>Release S, then tap A or D to choose your stance.</p>
+                </div>
+                <dl class="bindings">
+                  <div><dt>Ollie <small>Hold to crouch. Release to pop.</small></dt><dd><kbd>Space</kbd></dd></div>
+                  <div><dt>Nose manual / manual</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd></div>
+                  <div><dt>Grab</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+                  <div><dt>Nitro</dt><dd><kbd>R</kbd></dd></div>
+                </dl>
+              </section>
+              <section><h3>In the air</h3>
+                <dl class="bindings">
+                  <div><dt>Spin left / right</dt><dd><kbd>A</kbd> <kbd>D</kbd></dd></div>
+                  <div><dt>Grab <small>Hold a direction. Diagonals count.</small></dt><dd><kbd>Arrows</kbd></dd></div>
+                  <div><dt>Board trick <small>← kickflip · → heelflip. Hold for extra rotations or tap a new trick to chain.</small></dt><dd><kbd>Shift</kbd> + <kbd>Arrows</kbd></dd></div>
+                  <div><dt>Toggle flip mode</dt><dd><kbd>Space</kbd></dd></div>
+                  <div><dt>Flip / roll <small>While flip mode is on.</small></dt><dd><kbd>W</kbd><kbd>S</kbd> / <kbd>A</kbd><kbd>D</kbd></dd></div>
+                </dl>
+                <h3 class="session-keys-title">Session</h3>
+                <div class="quick-keys"><span><kbd>Esc</kbd> Pause</span><span><kbd>Tab</kbd> Restart</span><span><kbd>M</kbd> Mute</span><span><kbd>V</kbd> Camera</span></div>
+              </section>
+            </div>
+          </section>
+
+          <section id="options-screen" class="paper-screen" aria-labelledby="options-title" hidden>
+            <div class="screen-heading"><h2 id="options-title" tabindex="-1">Options</h2><button class="back" data-back type="button">← Back</button></div>
+            <fieldset id="preferences" disabled><legend class="sr-only">Ride preferences</legend><div class="manual-columns">
+              <section><h3>Sound</h3>
+                <button id="audio-mute" class="toggle" type="button" aria-pressed="false">Mute audio</button>
+                <label class="option-row" for="music-track">Soundtrack<select id="music-track"></select></label>
+                <label class="range-row" for="audio-volume">Master<input id="audio-volume" type="range" min="0" max="100" step="1" value="55" /></label>
+                <label class="range-row" for="music-volume">Music<input id="music-volume" type="range" min="0" max="100" value="75" /></label>
+                <label class="range-row" for="effects-volume">Effects<input id="effects-volume" type="range" min="0" max="100" value="36" /></label>
+              </section>
+              <section><h3>Ride settings</h3>
+                <div id="hud-options">
+                  <button type="button" data-option="controls" class="toggle" aria-pressed="true">Midair control hints</button>
+                  <button type="button" data-option="tricks" class="toggle" aria-pressed="true">Trick names</button>
+                  <button id="weapon-toggle" hidden class="toggle" type="button" aria-pressed="true">Held weapons</button>
+                  <button id="camera-toggle" class="toggle" type="button" aria-pressed="false">First-person camera</button>
+                </div>
+                <div class="sensitivities">
+                  <label class="range-row" for="carve-sensitivity">Carve<input id="carve-sensitivity" type="range" /><output id="carve-sensitivity-value" for="carve-sensitivity"></output></label>
+                  <label class="range-row" for="flip-sensitivity">Flip<input id="flip-sensitivity" type="range" /><output id="flip-sensitivity-value" for="flip-sensitivity"></output></label>
+                  <label class="range-row" for="turn-sensitivity">Turn<input id="turn-sensitivity" type="range" /><output id="turn-sensitivity-value" for="turn-sensitivity"></output></label>
+                </div>
+              </section>
+            </div></fieldset>
+          </section>
         </div>
       </div>
-    </div>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

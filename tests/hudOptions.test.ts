@@ -11,7 +11,7 @@ test('HUD options default to shown, persist, and tolerate blocked storage',()=>{
   assert.equal(loadHudOption('controls',blocked),true);assert.doesNotThrow(()=>saveHudOption('controls',false,blocked));
 });
 
-test('HUD toggle buttons flip independently, drive the root attributes, save, and release keyboard focus',()=>{
+test('HUD toggle buttons flip independently, drive the root attributes, save, and retain menu keyboard focus',()=>{
   class Button extends EventTarget {
     dataset:{option:string};attributes=new Map<string,string>();blurs=0;
     constructor(option:string){super();this.dataset={option};}
@@ -30,7 +30,7 @@ test('HUD toggle buttons flip independently, drive the root attributes, save, an
     assert.equal(buttons[0]!.attributes.get('aria-pressed'),'false');assert.equal(buttons[1]!.attributes.get('aria-pressed'),'true');
     buttons[1]!.dispatchEvent(new Event('click'));
     assert.deepEqual(root.dataset,{hudControls:'off',hudTricks:'off'});assert.equal(loadHudOption('tricks'),false);
-    assert.equal(buttons[1]!.attributes.get('aria-pressed'),'false');assert.equal(buttons[1]!.blurs,1);
+    assert.equal(buttons[1]!.attributes.get('aria-pressed'),'false');assert.equal(buttons[1]!.blurs,0);
     buttons[0]!.dispatchEvent(new Event('click'));buttons[1]!.dispatchEvent(new Event('click'));
     assert.deepEqual(root.dataset,{hudControls:'on',hudTricks:'on'});assert.deepEqual(options.shown,{controls:true,tricks:true});
     options.dispose();buttons[0]!.dispatchEvent(new Event('click'));assert.equal(root.dataset.hudControls,'on');

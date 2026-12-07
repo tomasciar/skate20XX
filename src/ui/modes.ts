@@ -11,8 +11,6 @@ export function createModeControls(initial:RideMode,onChange:(mode:RideMode)=>vo
   function select(event:Event) {
     const button=event.currentTarget as HTMLButtonElement,next=button.dataset.mode;
     if(isRideMode(next) && next!==mode) {mode=next;paint();saveRideMode(mode);onChange(mode);}
-    // Give the game its keyboard controls back after a mouse or keyboard selection.
-    button.blur();
   }
   for(const button of buttons)button.addEventListener('click',select);
   paint();

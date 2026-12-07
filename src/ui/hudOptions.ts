@@ -27,8 +27,6 @@ export function createHudOptions() {
   function toggle(event:Event) {
     const button=event.currentTarget as HTMLButtonElement,option=button.dataset.option;
     if(isOption(option)) {shown[option]=!shown[option];paint();saveHudOption(option,shown[option]);}
-    // Give the game its keyboard controls back after a mouse or keyboard selection.
-    button.blur();
   }
   for(const button of buttons)button.addEventListener('click',toggle);
   paint();

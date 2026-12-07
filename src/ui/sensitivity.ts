@@ -27,9 +27,8 @@ export function createSensitivityControls(onChange:(values:SensitivitySettings)=
     const output=document.getElementById(`${control}-sensitivity-value`)!;
     slider.min=String(SENSITIVITY.min);slider.max=String(SENSITIVITY.max);slider.step=String(SENSITIVITY.step);
     const input=()=>{values[control]=clampSensitivity(Number(slider.value));saveSensitivity(control,values[control]);paint();};
-    const release=()=>slider.blur();
-    slider.addEventListener('input',input);slider.addEventListener('pointerup',release);
-    return {control,slider,output,input,release};
+    slider.addEventListener('input',input);
+    return {control,slider,output,input};
   });
   function paint() {
     for(const {control,slider,output} of controls) {
@@ -39,5 +38,5 @@ export function createSensitivityControls(onChange:(values:SensitivitySettings)=
     onChange({...values});
   }
   paint();
-  return {get values(){return {...values};},dispose(){for(const {slider,input,release} of controls){slider.removeEventListener('input',input);slider.removeEventListener('pointerup',release);}}};
+  return {get values(){return {...values};},dispose(){for(const {slider,input} of controls)slider.removeEventListener('input',input);}};
 }

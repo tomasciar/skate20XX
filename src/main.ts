@@ -31,7 +31,8 @@ import {preloadCharacterFace} from './player/characters/faces/faceArtwork';
 import {loadBoardStyle} from './boards';
 import {createBoardControls} from './ui/boards';
 import {createCharacterControls} from './ui/characters';
-import {createRiderPortrait} from './ui/riderPortrait';
+import {captureCoursePrint, createRiderPortrait} from './ui/riderPortrait';
+import {createSessionMenu} from './ui/sessionMenu';
 import {hasHeldWeapons} from './player/characters/catalog';
 import {createWeaponControls} from './ui/weapons';
 import {createSensitivityControls} from './ui/sensitivity';
@@ -40,6 +41,8 @@ import {createScore} from './player/score';
 import {loadHighScore,saveHighScore} from './highScore';
 
 async function main() {
+  let running = false;
+  const menu = createSessionMenu(startSession, pause);
   const course = setupCourseMenu(gameEdition);
   const trial = course === 'nyc' ? gameEdition.timeTrial : undefined;
   const timeTrial = trial && createTimeTrial(trial);
@@ -55,7 +58,6 @@ async function main() {
   const canvas = document.getElementById("game") as HTMLCanvasElement;
   const hud = createHud();
   let mode=loadRideMode();hud.setMode(mode);
-  let running = false;
   const input = createInput(() => running);
   const controller = createController();
   const tricks = createTrickSystem();
@@ -64,15 +66,13 @@ async function main() {
   const effectsControl = document.getElementById("effects-volume") as HTMLInputElement;
   for (const track of soundtrack) trackControl.add(new Option(track.title + " · " + track.style, track.id));
   const audio = createGameAudio({ onTrackChange: id => { trackControl.value = id; } });
-  const mixer = document.getElementById("soundtrack-mixer")!;
-  const mixButton = document.getElementById("mix-button") as HTMLButtonElement;
   const muteButton = document.getElementById("audio-mute") as HTMLButtonElement;
   const volumeControl = document.getElementById("audio-volume") as HTMLInputElement;
   function syncAudioControls() {
-    muteButton.textContent = !audio.available ? "Audio unavailable" : audio.preferences.muted ? "Sound off · M" : "Sound on · M";
+    muteButton.textContent = audio.available ? "Mute audio" : "Audio unavailable";
     muteButton.setAttribute("aria-pressed", String(audio.preferences.muted));
-    muteButton.setAttribute("aria-label", audio.preferences.muted ? "Unmute sound (M)" : "Mute sound (M)");
-    for (const control of [muteButton, mixButton, volumeControl, trackControl, musicControl, effectsControl]) control.disabled = !audio.available;
+    muteButton.setAttribute("aria-label", "Mute audio");
+    for (const control of [muteButton, volumeControl, trackControl, musicControl, effectsControl]) control.disabled = !audio.available;
     trackControl.value = audio.preferences.track;
     musicControl.value = String(Math.round(audio.preferences.music * 100));
     effectsControl.value = String(Math.round(audio.preferences.effects * 100));
@@ -86,7 +86,7 @@ async function main() {
   volumeControl.addEventListener("input", () => { audio.setVolume(Number(volumeControl.value) / 100); });
   syncAudioControls();
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const quality = createRenderQuality();
   function applyRenderSize() {
     renderer.setPixelRatio(basePixelRatio(window.innerWidth, window.innerHeight, window.devicePixelRatio) * quality.scale);
@@ -152,6 +152,9 @@ async function main() {
   let lastSteer = 0;
   let audioResetCount = player.resetCount;
   let pausedSceneDirty = true;
+  let portraitDirty = true;
+  let coursePrintDirty = true;
+  let heldWeapons = true;
   let hudElapsed = 0;
   const cameraToggle=document.getElementById('camera-toggle') as HTMLButtonElement;
   function updateCamera(dt:number,snap=false) {
@@ -174,13 +177,20 @@ async function main() {
     cameraToggle.setAttribute('aria-pressed',String(firstPerson));
     updateCamera(0,true);pausedSceneDirty=true;
   }
-  cameraToggle.addEventListener('click',()=>{toggleCamera();cameraToggle.blur();});
-  const riderPortrait=createRiderPortrait(renderer,player.mesh);
+  cameraToggle.addEventListener('click',toggleCamera);
+  const riderPortrait = createRiderPortrait(renderer, character, mode, boardStyle);
   createHudOptions();
   createSensitivityControls(values=>controller.setSensitivities(values));
-  if(hasHeldWeapons)createWeaponControls(shown=>{applyWeaponVisibility(scene,shown);pausedSceneDirty=true;});
-  createCharacterControls(character,next=>{input.clear();controller.reset();player.setCharacter(next);pausedSceneDirty=true;void preloadCharacterFace(next).then(()=>{pausedSceneDirty=true;});});
-  createBoardControls(boardStyle,next=>{input.clear();controller.reset();player.setBoardStyle(next);pausedSceneDirty=true;});
+  if (hasHeldWeapons) createWeaponControls(shown => {
+    heldWeapons = shown; applyWeaponVisibility(scene, shown); portraitDirty = pausedSceneDirty = true;
+  });
+  createCharacterControls(character, next => {
+    input.clear(); controller.reset(); player.setCharacter(next); portraitDirty = pausedSceneDirty = true;
+    void preloadCharacterFace(next).then(() => { portraitDirty = pausedSceneDirty = true; });
+  });
+  createBoardControls(boardStyle, next => {
+    input.clear(); controller.reset(); player.setBoardStyle(next); portraitDirty = pausedSceneDirty = true;
+  });
   // Scoring: one run per spawn, and a best per ride mode that is kept in memory in case storage is blocked.
   const score=createScore(),bests={skate:loadHighScore('skate'),snowboard:loadHighScore('snowboard')};
   let toBeat=bests[mode],scoreResetCount=player.resetCount;
@@ -196,7 +206,7 @@ async function main() {
     newScoreRun();
     mode=next;ramp.setMode!(mode);player.setMode(mode);hud.setMode(mode);
     sky.setMode(mode,(scene.fog as THREE.Fog).color);applySkyEnvironment(renderer,scene,sky.mesh);
-    particles.clear();nitroEffects.reset();pausedSceneDirty=true;
+    particles.clear();nitroEffects.reset();portraitDirty = coursePrintDirty = pausedSceneDirty = true;
     toBeat=bests[mode];showScore();
   });
   const alongCourse = new THREE.Vector3();
@@ -259,20 +269,10 @@ async function main() {
     audio.setRunning(true);
     syncAudioControls();
     if (timeTrial) timer.textContent = timeTrial.label();
-    hud.hideOverlay();
-    canvas.focus({preventScroll: true});
+    menu.ride();
   }
 
-  const startButton = document.getElementById('start-ride') as HTMLButtonElement;
-  startButton.disabled = false;
-  startButton.textContent = 'Drop in';
-  hud.overlay.addEventListener("click", event => {
-    if (event.target instanceof Element && event.target.closest('select, label, details, a')) return;
-    startSession();
-  });
-  canvas.addEventListener("click", () => {
-    if (!running) startSession();
-  });
+  menu.ready();
 
   function pause() {
     if (!running) return;
@@ -280,16 +280,12 @@ async function main() {
     lastSteer = 0;
     audio.setRunning(false);
     commitScore();showScore();
-    input.clear(); controller.reset(); hud.showOverlay();
+    input.clear(); controller.reset(); menu.pause();
   }
-  window.addEventListener("keydown", (e) => {
-    if (e.repeat) return;
-    if (e.code === "Escape" && typeof mixer.hidePopover === "function" && mixer.matches(":popover-open")) return;
-    if(e.target instanceof HTMLElement && e.target.closest('select, textarea'))return;
-    if(e.code==='KeyV' && !(e.target instanceof HTMLElement && e.target.closest('button, input'))) {e.preventDefault();toggleCamera();}
-    if (e.code === "KeyM") { e.preventDefault(); toggleMute(); }
-    if (e.code === "Escape") { if (running) pause(); else startSession(); }
-    if (e.code === "Enter" && !running && !(e.target instanceof HTMLElement && e.target.closest('button, input, summary, a'))) startSession();
+  window.addEventListener("keydown", event => {
+    if (!running || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.code === "KeyV") { event.preventDefault(); toggleCamera(); }
+    if (event.code === "KeyM") { event.preventDefault(); toggleMute(); }
   });
   window.addEventListener("blur", pause);
   window.addEventListener("pagehide", pause);
@@ -311,7 +307,25 @@ async function main() {
     input.beginFrame();
 
     if (!running) {
-      if (pausedSceneDirty) { riderPortrait.refresh(player.character,mode);updateCamera(0,true);renderScene(); pausedSceneDirty = false; }
+      if (portraitDirty && menu.showsSetup) {
+        riderPortrait.refresh(player.character, mode, player.boardStyle, heldWeapons);
+        portraitDirty = false;
+        pausedSceneDirty = true;
+      }
+      if (pausedSceneDirty) {
+        updateCamera(0, true);
+        if (coursePrintDirty) {
+          // The printed background shows the course; the studio supplies its own posed rider.
+          const wasVisible = player.mesh.visible;
+          player.mesh.visible = false;
+          try {
+            renderScene();
+            captureCoursePrint(canvas);
+          } finally { player.mesh.visible = wasVisible; }
+          coursePrintDirty = false;
+        } else renderScene();
+        pausedSceneDirty = false;
+      }
       return;
     }
 
@@ -395,6 +409,10 @@ main().catch((err) => {
   console.error(err);
   const overlay = document.getElementById("overlay");
   if (overlay) {
-    overlay.textContent = `Unable to start skate20XX: ${String(err)}`;
+    const status = document.createElement('p');
+    status.className = 'load-error';
+    status.textContent = 'The game could not start. Check that WebGL is enabled, then reload.';
+    status.setAttribute('role', 'alert');
+    overlay.replaceChildren(status);
   }
 });

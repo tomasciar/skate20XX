@@ -13,6 +13,7 @@ export function setupCourseMenu(edition: EditionSettings) {
   });
 
   if (edition.accent) document.documentElement.style.setProperty('--accent', edition.accent);
+  if (edition.boost) document.documentElement.style.setProperty('--boost', '#' + edition.boost.trail.toString(16).padStart(6, '0'));
   const editionLabel = document.getElementById('edition-label')!;
   if (edition.name) {
     editionLabel.textContent = edition.name;

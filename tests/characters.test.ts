@@ -30,7 +30,7 @@ test('character choices persist independently of riding mode and tolerate unavai
   assert.equal(loadCharacter(blocked),'boy');assert.doesNotThrow(()=>saveCharacter('girl',blocked));
 });
 
-test('the rider selector exposes the roster, saves changes once, and returns keyboard focus to the game',()=>{
+test('the rider selector exposes the roster, saves changes once, and keeps focus in the menu',()=>{
   class Select extends EventTarget {
     value='';options:{value:string;textContent:string}[]=[];blurs=0;
     replaceChildren(...options:{value:string;textContent:string}[]){this.options=options;}
@@ -46,7 +46,7 @@ test('the rider selector exposes the roster, saves changes once, and returns key
     select.value='boy';select.dispatchEvent(new Event('change'));assert.deepEqual(changes,['boy']);assert.equal(loadCharacter(),'boy');
     select.dispatchEvent(new Event('change'));assert.equal(changes.length,1);
     select.value='invalid';select.dispatchEvent(new Event('change'));assert.equal(select.value,'boy');assert.equal(changes.length,1);
-    assert.equal(select.blurs,3);controls.dispose();select.value='girl';select.dispatchEvent(new Event('change'));assert.equal(changes.length,1);
+    assert.equal(select.blurs,0);controls.dispose();select.value='girl';select.dispatchEvent(new Event('change'));assert.equal(changes.length,1);
   } finally {
     globalThis.document=oldDocument;
     if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete (globalThis as Record<string,unknown>).localStorage;

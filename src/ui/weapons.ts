@@ -16,7 +16,7 @@ export function createWeaponControls(onChange:(shown:boolean)=>void) {
   button.hidden=false;
   let shown=loadWeaponVisibility();
   function paint(){button.setAttribute('aria-pressed',String(shown));onChange(shown);}
-  function toggle(){shown=!shown;saveWeaponVisibility(shown);paint();button.blur();}
+  function toggle(){shown=!shown;saveWeaponVisibility(shown);paint();}
   button.addEventListener('click',toggle);paint();
   return {get shown(){return shown;},dispose(){button.removeEventListener('click',toggle);}};
 }
