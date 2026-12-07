@@ -216,7 +216,7 @@ test('the New York opening drops to the avenue and passes under the elevated tra
       assert.ok(ceiling && ceiling.timeOfImpact>8 && ceiling.timeOfImpact<14,'the avenue passes under a solid viaduct');
       let along=0;
       for(let frame=0;frame<2600 && along<150;frame++) {
-        player.update(dt,intent,tricks.state);world.step();player.sync(false);
+        ramp.stepProps!(dt);player.update(dt,intent,tricks.state);world.step();player.sync(false);
         along=ramp.distance+player.position.clone().sub(ramp.anchor).dot(ramp.forward);
         assert.equal(player.crashed,false,`${mode} ${player.crashCause} at ${along}`);
       }
@@ -225,4 +225,73 @@ test('the New York opening drops to the avenue and passes under the elevated tra
       assert.equal(ramp.distance,0);assert.ok(ramp.spawn.distanceTo(initial)<1e-8);
     } finally {world.free();}
   }
+});
+
+test('the elevated train crosses the avenue with moving roofs and a stationary track bed',async()=>{
+  await RAPIER.init();
+  const dt=1/60,world=new RAPIER.World({x:0,y:-18,z:0});world.timestep=dt;
+  const ramp=createRamp(new THREE.Scene(),world,{course:'nyc'});
+  try {
+    const train=ramp.mesh.getObjectsByProperty('name','nyc-el-train')
+      .find(crossing=>crossing.getWorldPosition(new THREE.Vector3()).distanceTo(ramp.spawn)<CHUNK_LENGTH);
+    assert.ok(train,'the opening crossing streams a train');
+    const cars=train.getObjectsByProperty('name','nyc-el-car');
+    assert.equal(cars.length,3);
+    const initial=cars.map(car=>car.position.x);
+    const origin=train.localToWorld(new THREE.Vector3(0,20,0)),down=new THREE.Vector3(0,-1,0);
+    const roofRay=new RAPIER.Ray(origin,down),view=new THREE.Raycaster(origin,down,0,40);
+    world.step();
+    const deck=world.castRay(roofRay,40,true,RAPIER.QueryFilterFlags.ONLY_FIXED);
+    assert.ok(deck,'the crossing has a fixed deck');
+    const below=origin.clone().addScaledVector(down,deck.timeOfImpact+4);
+    const underside=new THREE.Raycaster(below,new THREE.Vector3(0,1,0),0,7);
+    const girder=underside.intersectObject(ramp.mesh,true)[0];assert.ok(girder);
+    let passes=0,roofHits=0,clearTrack=0;
+    for(let frame=0;frame<60*40 && passes<2;frame++) {
+      const previous=cars[0]!.position.x;
+      ramp.stepProps!(dt);world.step();ramp.syncProps!();ramp.renderProps!(1);
+      const at=cars[0]!.position.x;
+      if(Math.abs(previous)<25 || Math.abs(at)<25)assert.ok(Math.abs(at-previous)<1,'a car cannot teleport through the exposed span');
+      if(previous<0 && at>=0 && Math.abs(at-previous)<1)passes++;
+      if(frame%6!==0)continue;
+      train.updateWorldMatrix(true,true);
+      const roof=view.intersectObjects(cars.filter(car=>car.visible),true)[0];
+      const hit=world.castRay(roofRay,40,true);
+      assert.ok(hit);
+      if(roof) {
+        assert.ok(hit.collider.parent()?.isKinematic(),'the carriage over the avenue has a moving roof collider');
+        assert.ok(Math.abs(roof.distance-hit.timeOfImpact)<.15,'the collider follows the rendered roof');
+        assert.ok(hit.timeOfImpact<deck.timeOfImpact-2,'carriages must stay out of the fixed bridge collider');
+        roofHits++;
+      } else {
+        assert.ok(Math.abs(hit.timeOfImpact-deck.timeOfImpact)<.02,'the tracks clear once a carriage passes');
+        clearTrack++;
+      }
+    }
+    assert.ok(passes>=2 && roofHits>0 && clearTrack>0,'the same carriage makes repeated visible passes');
+    const after=underside.intersectObject(ramp.mesh,true)[0];assert.ok(after);
+    assert.equal(after.object,girder.object);assert.equal(after.distance,girder.distance,'the girder stays in place as trains pass');
+    const settled=cars.map(car=>car.position.x);
+    for(let frame=0;frame<12;frame++)ramp.renderProps!(1);
+    assert.deepEqual(cars.map(car=>car.position.x),settled,'redrawing a paused scene must not advance the train');
+    const carriage=cars[0] as THREE.Mesh,summer=carriage.material;
+    ramp.setMode('snowboard');assert.notEqual(carriage.material,summer);
+    assert.deepEqual(cars.map(car=>car.position.x),settled,'changing season preserves the current pass');
+    ramp.setMode('skate');assert.equal(carriage.material,summer);
+    ramp.reset();ramp.renderProps!(1);
+    assert.deepEqual(cars.map(car=>car.position.x),initial,'restart restores the opening pass');
+    const before=cars.map(car=>car.getWorldPosition(new THREE.Vector3()));
+    const delta=ramp.scroll(CHUNK_LENGTH);ramp.renderProps!(1);
+    cars.forEach((car,i)=>assert.ok(car.getWorldPosition(new THREE.Vector3()).distanceTo(before[i]!.add(delta))<.002,'rebasing keeps the train on its tracks'));
+
+    const carTop=carriage.getWorldPosition(new THREE.Vector3());carTop.y+=4;
+    world.step();
+    const rebasedRoof=world.castRay(new RAPIER.Ray(carTop,down),4,true);
+    assert.ok(rebasedRoof?.collider.parent()?.isKinematic(),'the rebased collider stays with its carriage');
+
+    ramp.scroll((RAMP.chunksBehind+1)*CHUNK_LENGTH);ramp.flushDeferredDestroy(Infinity);
+    assert.equal(ramp.mesh.getObjectById(train.id),undefined,'the opening crossing retired');
+    let bodies=0;world.bodies.forEach(body=>{if(body.isKinematic())bodies++;});
+    assert.equal(bodies,ramp.mesh.getObjectsByProperty('name','nyc-el-car').length,'retired carriages must release their physics bodies');
+  } finally {world.free();}
 });

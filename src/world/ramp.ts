@@ -9,6 +9,7 @@ import {createWorldAppearance, surface} from './rendering/appearance.ts';
 import type {RideMode} from '../mode.ts';
 import {seasonForRideMode} from './rendering/season.ts';
 import {createLooseCone} from './physics/looseProps.ts';
+import {createElTrain} from './physics/elTrain.ts';
 import {createQuarterTraffic} from './physics/quarterTraffic.ts';
 import {bankBoostSpeed} from './structures/bankFeatures.ts';
 import {RAMP} from './config.ts';
@@ -73,6 +74,7 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
 
   const chunks = new Map<number, Chunk>();
   const deferredDestroy: number[] = [];
+  let propsTime=0,previousPropsTime=0;
   let cursor = 0;
   let distance = 0;
   let grindRails: GrindRail[] = [];
@@ -93,6 +95,7 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
   function destroyChunk(index: number) {
     const chunk = chunks.get(index);
     if (!chunk) return;
+    chunk.train?.dispose();
     for(const cone of chunk.cones)cone.dispose();
     for(const traffic of chunk.traffic)traffic.dispose();
     for (const part of chunk.parts) {
@@ -128,7 +131,7 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
     const chunk: Chunk = { index, root, parts: [], cones:[], traffic:[],rails: [] };
     chunks.set(index, chunk);
 
-    const {coneMeshes,shadows}=yield* buildChunkContent({
+    const {coneMeshes,shadows,train}=yield* buildChunkContent({
       index,course:options.course,finishAt:options.finishAt,root,angle,sunOnHill,asphaltMaterial,mats,startPlatform:options.startPlatform!==false,rails:chunk.rails,
     });
 
@@ -153,7 +156,10 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
       chunk.parts.push(part); syncPart(part);
     }
     yield;
+    // Keep the train in the chunk-local frame while the viaduct is merged into the static scenery.
+    if(train)root.attach(train);
     yield* batchChunk(root,appearance);
+    if(train)chunk.train=createElTrain(world,train,index,appearance,propsTime);
     for(const object of root.children)if(object instanceof THREE.Group&&object.userData.quarterTraffic)chunk.traffic.push(createQuarterTraffic(world,object,index,appearance));
     for(const cone of coneMeshes) {
       root.add(cone);
@@ -222,6 +228,7 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
       syncPart(part);
     }
     const shift=new THREE.Vector3(deltaX,deltaY,delta).applyQuaternion(q);
+    chunk.train?.relocate(propsTime);
     for(const cone of chunk.cones)cone.shift(shift);
     for(const traffic of chunk.traffic)traffic.shift(shift);
   }
@@ -307,9 +314,11 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
   };
 
   const reset = () => {
+    propsTime=previousPropsTime=0;
     if (preparation) { preparation.steps.return(undefined); destroyChunk(preparation.index); preparation = null; }
     if (cursor === 0 && distance === 0) {
       for(const chunk of chunks.values()) {
+        chunk.train?.relocate(0);chunk.train?.render(0);
         for(const cone of chunk.cones)cone.reset();
         for(const traffic of chunk.traffic)traffic.reset();
       }
@@ -361,9 +370,22 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
     get grindRails() { return grindRails; },
     prepareNextChunk,
     flushDeferredDestroy,
-    stepProps(dt){for(const chunk of chunks.values())for(const traffic of chunk.traffic)traffic.step(dt);},
+    stepProps(dt){
+      previousPropsTime=propsTime;propsTime+=Math.max(0,dt);
+      for(const chunk of chunks.values()){
+        chunk.train?.step(propsTime);
+        for(const traffic of chunk.traffic)traffic.step(dt);
+      }
+    },
     syncProps(){for(const chunk of chunks.values()){for(const cone of chunk.cones)cone.sync();for(const traffic of chunk.traffic)traffic.sync();}},
-    renderProps(alpha){for(const chunk of chunks.values()){for(const cone of chunk.cones)cone.render(alpha);for(const traffic of chunk.traffic)traffic.render(alpha);}},
+    renderProps(alpha){
+      const time=THREE.MathUtils.lerp(previousPropsTime,propsTime,alpha);
+      for(const chunk of chunks.values()){
+        chunk.train?.render(time);
+        for(const cone of chunk.cones)cone.render(alpha);
+        for(const traffic of chunk.traffic)traffic.render(alpha);
+      }
+    },
     get distance() {
       return distance;
     },

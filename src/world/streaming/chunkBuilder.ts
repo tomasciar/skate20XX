@@ -60,6 +60,7 @@ export function* buildChunkContent({index,course='classic',finishAt,root,angle,s
   const baseHeight=courseHeight(index*RAMP.chunkLength),baseX=courseX(index*RAMP.chunkLength);
   const cosine=Math.cos(angle),sine=Math.sin(angle);
   const coneMeshes:THREE.Group[]=[];
+  let train:THREE.Group|undefined;
   const places=city?[]:placesForChunk(index);
   const branches=city?[]:branchRoadsForChunk(index);
   const terrainAt=city?(_x:number,s:number)=>courseHeight(s)+.46:landscapeWorldHeight;
@@ -211,7 +212,8 @@ export function* buildChunkContent({index,course='classic',finishAt,root,angle,s
     // Keep construction away from the track bed. The ordinary sidewalk and main riding line pass under it.
     exclusions.push({minX:-60,maxX:60,start:44.5,end:51.5});
     const x=courseX(crossingAt),y=courseHeight(crossingAt);
-    const bridge=makeElCrossing(.46/cosine);
+    const bridge=makeElCrossing(.46/cosine,index);
+    train=bridge.train;
     bridge.position.set(x-baseX,y-baseHeight,-48);bridge.rotation.x=angle;root.add(bridge);
     yield;
   }
@@ -330,5 +332,5 @@ export function* buildChunkContent({index,course='classic',finishAt,root,angle,s
     const lip = new THREE.Mesh(new THREE.BoxGeometry(width, 0.004, 0.25), mats.lip);
     lip.position.set(x, y + height - height*0.13/length + 0.003, -along - length / 2 + 0.13); lip.userData.collision = false; root.add(warpCourse(lip));
   }
-  return {coneMeshes,shadows};
+  return {coneMeshes,shadows,train};
 }

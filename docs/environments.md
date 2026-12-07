@@ -322,7 +322,7 @@ arch normals and physical headroom, full rides and the per-chunk geometry budget
 
 ## New York course
 
-Select New York in the course menu or open `?course=nyc`. The opening platform overlooks a three-car elevated train. Follow the avenue under it, or leave the sidewalk for a brick bank and a granite grind ledge. The plazas switch sides every two blocks. The same route supports skate and snowboard.
+Select New York in the course menu or open `?course=nyc`. A three-car subway train crosses in front of the opening platform. It runs on the gameplay clock, pauses with the rider and returns to its starting position on restart. Each moving car has a solid roof and sides. The viaduct, station sign and tracks stay in place. Follow the avenue under it, or leave the sidewalk for a brick bank and a granite grind ledge. The plazas switch sides every two blocks. The same route supports skate and snowboard.
 
 The city has its own paved ground profile, street layout and skyline. The road grade, start boost, camera and streaming system are shared with the classic course. The Metro cinema faces the opening bank. A clock tower rises over the first produce market, and the next plaza opens onto a one-wall handball court. Cast-iron lofts cluster farther downhill. Newsstands alternate with food carts and benches at the curb. Building elevations, clock faces, movie lettering and the court mural share one texture atlas. Fire escapes, water tanks, stepped parapets and sawtooth rooflines break up the skyline. New York street furniture and structures use the same collision bake and seasonal materials as the rest of the game.
 

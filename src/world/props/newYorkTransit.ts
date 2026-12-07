@@ -3,7 +3,8 @@ import {addFlatironSignalBlades} from './flatironStreet.ts';
 import {cityPart,IRON} from './newYorkBlocks.ts';
 import {group,shared,unitCylinder} from './parts.ts';
 import {makeCar} from './vehicles.ts';
-import {surface} from '../rendering/appearance.ts';
+import {surface,createWorldAppearance} from '../rendering/appearance.ts';
+import {batchChunk} from '../rendering/batching.ts';
 import {newYorkArtwork} from '../rendering/newYorkAtlas.ts';
 
 let stationMaterial:THREE.MeshStandardMaterial|undefined;
@@ -78,7 +79,7 @@ export function makeSignal(block:number,avenue?:'fifth'|'broadway') {
 const stationFace=new THREE.PlaneGeometry();stationFace.userData.shared=true;
 
 /** Transverse rail viaduct, authored in a level frame. Only the piers touch the street. */
-export function makeElCrossing(base:number) {
+export function makeElCrossing(base:number,index=0) {
   const root=new THREE.Group();root.name='nyc-elevated-line';
   const y=12,span=118;
   for(const x of [-53,-29,-9,9,29,53]) {
@@ -97,23 +98,75 @@ export function makeElCrossing(base:number) {
     }
     cityPart(root,[span,.14,.14],[0,y+.39,side*.83],0x909c9e,false);
   }
-  for(let i=0;i<3;i++){
-    const x=(i-1)*15.9+2;
-    cityPart(root,[15.35,2.8,2.68],[x,y+2.12,0],0xb9c1bd);
-    cityPart(root,[14.9,.19,2.78],[x,y+3.57,0],0x818e8d);
+  for(const sign of [-1,1]) {
+    const x=sign*50, inner=sign*40.4;
+    // Covered approaches conceal the shortened offstage track from either side of the avenue.
+    cityPart(root,[18.8,.28,4.17],[x,y+4.04,0],0x738680);
     for(const side of [-1,1]) {
-      cityPart(root,[15.2,.19,.04],[x,y+1.39,side*1.35],0x42616a,false);
-      for(let bay=0;bay<8;bay++){
-        const bx=x-6.54+bay*1.86;
-        const door=bay===2||bay===5;
-        if(door)cityPart(root,[1.48,2.4,.045],[bx,y+2.06,side*1.37],0x7c8f91,false);
-        cityPart(root,[door?1.07:1.24,.88,.06],[bx,y+2.52,side*1.41],0x344c56,false);
-        if(door)cityPart(root,[.06,2.25,.06],[bx,y+2.03,side*1.445],0x49595b,false);
-      }
+      cityPart(root,[18.6,3.56,.17],[x,y+2.12,side*1.91],0x435755);
+      cityPart(root,[18.88,.16,.21],[x,y+3.48,side*1.99],0x798b80,false);
+      for(const dx of [-8.9,-3.1,3.1,8.9])cityPart(root,[.17,3.56,.14],[x+dx,y+2.12,side*2.02],IRON,false);
     }
+    cityPart(root,[.18,3.6,3.9],[sign*59.23,y+2.12,0],IRON);
+    cityPart(root,[.26,.32,4.25],[inner,y+3.9,0],0x829388);
+    const mouth=cityPart(root,[.12,3.56,3.72],[sign*41.7,y+2.12,0],0x1b2527,false);
+    mouth.name='el-tunnel-shadow';
   }
   cityPart(root,[13.4,1.54,.12],[0,y-.07,2.98],IRON);
   const sign=new THREE.Mesh(stationFace,stationBoard());sign.scale.set(13.2,1.48,1);
   sign.position.set(0,y-.07,3.05);sign.userData.collision=false;root.add(sign);
-  return root;
+  const train=makeElTrain(index);
+  root.add(train);
+  return Object.assign(root,{train});
+}
+
+
+export const EL_CAR = {length:15.46, bottom:12.72, top:15.665, width:2.78, portal:50, speed:7.8, circuit:151} as const;
+
+/** A three-car consist travels rightward, with a short gap before the next service arrives. */
+export function elCarX(time:number,index:number,car:number) {
+  const phase=time*EL_CAR.speed+EL_CAR.portal-8.5-car*15.9+(index/8)*37;
+  return THREE.MathUtils.euclideanModulo(phase,EL_CAR.circuit)-EL_CAR.portal;
+}
+
+let carTemplate:THREE.Mesh|undefined;
+function makeElCar() {
+  if(!carTemplate) {
+    const body=new THREE.Group(), center=(EL_CAR.bottom+EL_CAR.top)/2, y=12-center;
+    cityPart(body,[15.35,2.8,2.68],[0,y+2.12,0],0xb9c1bd);
+    cityPart(body,[EL_CAR.length,.19,EL_CAR.width],[0,y+3.57,0],0x818e8d);
+    for(const side of [-1,1]) {
+      cityPart(body,[15.2,.19,.04],[0,y+1.39,side*1.35],0x42616a,false);
+      for(let bay=0;bay<8;bay++){
+        const bx=-6.54+bay*1.86, door=bay===2 || bay===5;
+        if(door)cityPart(body,[1.48,2.4,.045],[bx,y+2.06,side*1.37],0x7c8f91,false);
+        cityPart(body,[door?1.07:1.24,.88,.06],[bx,y+2.52,side*1.41],0x344c56,false);
+        if(door)cityPart(body,[.06,2.25,.06],[bx,y+2.03,side*1.445],0x49595b,false);
+      }
+      // The cab windows and marker lights read as the leading car emerges from the portal.
+      cityPart(body,[.045,.85,1.78],[side*7.69,y+2.53,0],0x344c56,false);
+      for(const z of [-.9,.9])cityPart(body,[.05,.23,.26],[side*7.70,y+1.69,z],side>0?0xffe7a7:0xb95745,false);
+    }
+    // All of the stainless bodywork uses one vertex-coloured mesh across every crossing.
+    for(const _ of batchChunk(body,createWorldAppearance())){void _;}
+    carTemplate=body.children[0] as THREE.Mesh;
+    shared(carTemplate.geometry);
+    carTemplate.name='nyc-el-car';
+    carTemplate.position.y=center;
+  }
+  return carTemplate.clone();
+}
+
+function makeElTrain(index:number) {
+  const train=new THREE.Group();
+  train.name='nyc-el-train';
+  train.userData.collision=false;
+  train.userData.looseProp=true;
+  for(let i=0;i<3;i++) {
+    const car=makeElCar(),x=elCarX(0,index,i);
+    car.position.x=Math.min(x,EL_CAR.portal);
+    car.visible=x<=EL_CAR.portal;
+    train.add(car);
+  }
+  return train;
 }

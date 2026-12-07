@@ -19,8 +19,8 @@ Use a keyboard. On **Session setup**, pick a rider, a deck, a course and either 
 | Classic downhill | New York City |
 | --- | --- |
 | ![A skater riding through Cedar Grove on the Classic downhill course](docs/images/classic.webp) | ![The wedge-shaped Flatiron Building seen from the avenue](docs/images/flatiron.webp) |
-| Start among the trees in Cedar Grove. Take a paved fork into the Foundry Quarter, climb the spiral to the parking deck or stay on the main road. The course streams through ten districts, including a harbor, canyon and alpine village. | Ride under the elevated train and past the Metro cinema. Look for the Fifth Avenue sidewalk clock by the Flatiron Building and the entrance to Madison Square Park opposite. Farther down, brick banks, low granite ledges and a handball court line the avenue. |
-| [Ride Classic downhill](https://skate20xx.com/?course=classic) | [Ride New York City](https://skate20xx.com/?course=nyc) |
+| Start among the trees in Cedar Grove. Take a paved fork into the Foundry Quarter, climb the spiral to the parking deck or stay on the main road. The course streams through ten districts, including a harbor, canyon and alpine village. | Drop past the Metro cinema as a three-car subway train crosses the avenue overhead. Look for the Fifth Avenue sidewalk clock by the Flatiron Building and the entrance to Madison Square Park opposite. Farther down, brick banks, low granite ledges and a handball court line the avenue. |
+| [Ride Classic downhill](https://skate20xx.com/?course=classic) | [Ride New York City](https://skate20xx.com/?course=nyc) · [Watch the train cross](docs/images/subway.webp) |
 
 Both courses use the same layout in skate and snow. Switching to **Snowboard** covers the road and rooftops in snow, changes your equipment and gives the board a soft glide. Changing the **Course** opens a fresh session.
 
