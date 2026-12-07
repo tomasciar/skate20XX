@@ -1,4 +1,8 @@
 import "./style.css";
+import { gameEdition } from './gameEdition';
+import { setupCourseMenu } from './ui/courseMenu';
+import { createTimeTrial } from './timeTrial';
+import { metres, worldUnits } from './units';
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { basePixelRatio, createRenderQuality } from "./renderQuality";
@@ -11,6 +15,8 @@ import { screenGrabFacing } from "./player/tricks/grabs";
 import { createChaseCamera } from "./camera/chase";
 import { createFirstPersonCamera } from "./camera/firstPerson";
 import { createGameAudio } from "./audio/sound";
+import { soundtrack } from "./audio/soundtrack";
+import type { TrackId } from "./audio/soundtrack";
 import type { RideAudioState } from "./audio/events";
 import { createHud } from "./ui/hud";
 import { createSky } from "./render/sky";
@@ -34,26 +40,49 @@ import {createScore} from './player/score';
 import {loadHighScore,saveHighScore} from './highScore';
 
 async function main() {
+  const course = setupCourseMenu(gameEdition);
+  const trial = course === 'nyc' ? gameEdition.timeTrial : undefined;
+  const timeTrial = trial && createTimeTrial(trial);
+  const timer = document.getElementById('time-trial')!;
+  if (trial) {
+    const goal = document.getElementById('trial-goal')!;
+    goal.textContent = `${trial.name} · ${trial.metres} m in ${trial.seconds} seconds`;
+    goal.hidden = false;
+    timer.hidden = false;
+  }
   await RAPIER.init();
 
   const canvas = document.getElementById("game") as HTMLCanvasElement;
   const hud = createHud();
   let mode=loadRideMode();hud.setMode(mode);
-  const input = createInput();
+  let running = false;
+  const input = createInput(() => running);
   const controller = createController();
   const tricks = createTrickSystem();
-  const audio = createGameAudio();
+  const trackControl = document.getElementById("music-track") as HTMLSelectElement;
+  const musicControl = document.getElementById("music-volume") as HTMLInputElement;
+  const effectsControl = document.getElementById("effects-volume") as HTMLInputElement;
+  for (const track of soundtrack) trackControl.add(new Option(track.title + " · " + track.style, track.id));
+  const audio = createGameAudio({ onTrackChange: id => { trackControl.value = id; } });
+  const mixer = document.getElementById("soundtrack-mixer")!;
+  const mixButton = document.getElementById("mix-button") as HTMLButtonElement;
   const muteButton = document.getElementById("audio-mute") as HTMLButtonElement;
   const volumeControl = document.getElementById("audio-volume") as HTMLInputElement;
   function syncAudioControls() {
     muteButton.textContent = !audio.available ? "Audio unavailable" : audio.preferences.muted ? "Sound off · M" : "Sound on · M";
     muteButton.setAttribute("aria-pressed", String(audio.preferences.muted));
     muteButton.setAttribute("aria-label", audio.preferences.muted ? "Unmute sound (M)" : "Mute sound (M)");
-    muteButton.disabled = volumeControl.disabled = !audio.available;
+    for (const control of [muteButton, mixButton, volumeControl, trackControl, musicControl, effectsControl]) control.disabled = !audio.available;
+    trackControl.value = audio.preferences.track;
+    musicControl.value = String(Math.round(audio.preferences.music * 100));
+    effectsControl.value = String(Math.round(audio.preferences.effects * 100));
     volumeControl.value = String(Math.round(audio.preferences.volume * 100));
   }
   function toggleMute() { audio.setMuted(!audio.preferences.muted); syncAudioControls(); }
   muteButton.addEventListener("click", toggleMute);
+  musicControl.addEventListener("input", () => audio.setMusic(Number(musicControl.value) / 100));
+  effectsControl.addEventListener("input", () => audio.setEffects(Number(effectsControl.value) / 100));
+  trackControl.addEventListener("change", () => audio.selectTrack(trackControl.value as TrackId));
   volumeControl.addEventListener("input", () => { audio.setVolume(Number(volumeControl.value) / 100); });
   syncAudioControls();
 
@@ -77,9 +106,9 @@ async function main() {
   const fixedDt = 1 / 120;
   world.timestep = fixedDt;
 
-  const ramp = createRamp(scene, world,{mode});
+  const ramp = createRamp(scene, world,{mode,course,finishAt:trial && worldUnits(trial.metres)});
   const chase = createChaseCamera(camera, ramp.forward);
-  const character=loadCharacter(),boardStyle=loadBoardStyle();
+  const character=loadCharacter(undefined,gameEdition.rider),boardStyle=loadBoardStyle(undefined,gameEdition.board);
   await preloadCharacterFace(character);
   const player = createBoardPlayer(scene, world, ramp,mode,character,boardStyle);
   const firstPersonCamera=createFirstPersonCamera(camera,player.mesh);
@@ -88,7 +117,7 @@ async function main() {
 
   const sun = scene.getObjectByName("sun") as THREE.DirectionalLight;
   const sunRig = createSunRig(sun, scene);
-  const sky = createSky((scene.fog as THREE.Fog).color, sunRig.direction);
+  const sky = createSky((scene.fog as THREE.Fog).color, sunRig.direction, course);
   sky.setMode(mode,(scene.fog as THREE.Fog).color);
   scene.add(sky.mesh);
   applySkyEnvironment(renderer, scene, sky.mesh);
@@ -118,7 +147,6 @@ async function main() {
   chase.snap(player.position,ramp.directionAt?.(player.position,courseDirection));
   sunRig.update(player.position);
 
-  let running = false;
   let last = performance.now();
   let acc = 0;
   let lastSteer = 0;
@@ -230,15 +258,24 @@ async function main() {
     running = true;
     audio.setRunning(true);
     syncAudioControls();
+    if (timeTrial) timer.textContent = timeTrial.label();
     hud.hideOverlay();
+    canvas.focus({preventScroll: true});
   }
 
-  hud.overlay.addEventListener("click", startSession);
+  const startButton = document.getElementById('start-ride') as HTMLButtonElement;
+  startButton.disabled = false;
+  startButton.textContent = 'Drop in';
+  hud.overlay.addEventListener("click", event => {
+    if (event.target instanceof Element && event.target.closest('select, label, details, a')) return;
+    startSession();
+  });
   canvas.addEventListener("click", () => {
     if (!running) startSession();
   });
 
   function pause() {
+    if (!running) return;
     running = false; acc = 0; pausedSceneDirty = true;
     lastSteer = 0;
     audio.setRunning(false);
@@ -247,11 +284,12 @@ async function main() {
   }
   window.addEventListener("keydown", (e) => {
     if (e.repeat) return;
+    if (e.code === "Escape" && typeof mixer.hidePopover === "function" && mixer.matches(":popover-open")) return;
     if(e.target instanceof HTMLElement && e.target.closest('select, textarea'))return;
     if(e.code==='KeyV' && !(e.target instanceof HTMLElement && e.target.closest('button, input'))) {e.preventDefault();toggleCamera();}
     if (e.code === "KeyM") { e.preventDefault(); toggleMute(); }
     if (e.code === "Escape") { if (running) pause(); else startSession(); }
-    if (e.code === "Enter" && !running && !(e.target instanceof HTMLElement && e.target.closest('button, input'))) startSession();
+    if (e.code === "Enter" && !running && !(e.target instanceof HTMLElement && e.target.closest('button, input, summary, a'))) startSession();
   });
   window.addEventListener("blur", pause);
   window.addEventListener("pagehide", pause);
@@ -294,7 +332,7 @@ async function main() {
       }
       tricks.holdFlick(intent.flickHoldDX ?? 0, intent.flickHoldDY ?? 0);
 
-      if (intent.reset) { tricks.reset(); controller.reset(); }
+      if (intent.reset) { tricks.reset(); controller.reset(); timeTrial?.reset(); }
       player.update(fixedDt, intent, tricks.state);
       input.consume();
       if (tricks.state.bail) tricks.clearBail();
@@ -310,8 +348,10 @@ async function main() {
       }
       audio.step(fixedDt, audioState());
       if (scoreResetCount !== player.resetCount) { newScoreRun(); hud.newRun(); scoreResetCount = player.resetCount; }
+      const distance = ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward));
+      timeTrial?.step(fixedDt, metres(distance), player.crashed);
       score.step(tricks.state,{
-        distance:ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward)),
+        distance,
         grounded:!player.airborne,crashed:player.crashed,landing:landingGrade,grind:player.grind,pitch:player.aerial.pitch,roll:player.aerial.roll,
       });
       chase.shift(player.originShift);
@@ -320,6 +360,7 @@ async function main() {
     }
 
     if (alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.surfaceNormal) < -55 && !player.crashed) {
+      timeTrial?.step(0, 0, true);
       player.respawn();
       audio.reset(); audioResetCount = player.resetCount;
       particles.clear();nitroEffects.reset(); effect.landings=player.landingCount;
@@ -337,6 +378,7 @@ async function main() {
     particles.update(raw, renderer.domElement.height, camera.fov);
     hudElapsed += raw;
     if (hudElapsed >= 0.1) {
+      if (timeTrial) timer.textContent = timeTrial.label();
       hud.update(player.speed, tricks.state, ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward)), player.grind, player.aerial,player.nitro);
       showScore();
       hudElapsed = 0;

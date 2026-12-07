@@ -12,7 +12,23 @@ export function createRiderPortrait(renderer:THREE.WebGLRenderer,rider:THREE.Obj
   const source=rider.getObjectByName('head')!,head=source.clone(true);head.position.set(0,0,0);head.quaternion.identity();head.scale.set(1,1,1);
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x263a46);scene.add(head,new THREE.AmbientLight(0xffffff,1.7));
   const key=new THREE.DirectionalLight(0xfff0d7,2.4);key.position.set(-2,4,-3);scene.add(key);
-  const camera=new THREE.OrthographicCamera(-.28,.28,.327,-.327,.01,10);camera.position.set(0,.065,-3);camera.lookAt(0,.065,0);
+  const camera=new THREE.OrthographicCamera(-1,1,1,-1,.01,10);
+  const bounds=new THREE.Box3(),piece=new THREE.Box3(),size=new THREE.Vector3(),center=new THREE.Vector3();
+  function frameHead(aspect:number) {
+    head.updateWorldMatrix(true,true);
+    bounds.makeEmpty();
+    head.traverseVisible(object=>{
+      if(!(object instanceof THREE.Mesh))return;
+      if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
+      bounds.union(piece.copy(object.geometry.boundingBox!).applyMatrix4(object.matrixWorld));
+    });
+    bounds.getSize(size);bounds.getCenter(center);
+    const halfHeight=Math.max(size.y,size.x/aspect,.02)*.61;
+    camera.left=-halfHeight*aspect;camera.right=halfHeight*aspect;
+    camera.top=halfHeight;camera.bottom=-halfHeight;
+    camera.position.set(center.x,center.y,center.z-3);camera.lookAt(center);
+    camera.updateProjectionMatrix();
+  }
   const viewport=new THREE.Vector4(),scissor=new THREE.Vector4();
   function refresh(character:CharacterId,mode:RideMode) {
     applyRideSkin(head,mode);applyCharacterSkin(head,character);
@@ -24,6 +40,7 @@ export function createRiderPortrait(renderer:THREE.WebGLRenderer,rider:THREE.Obj
     const scissorTest=renderer.getScissorTest(),autoClear=renderer.autoClear,ratio=renderer.getPixelRatio();
     const width=Math.min(canvas.width,renderer.domElement.width),height=Math.min(canvas.height,renderer.domElement.height);
     if(width<=0||height<=0)return;
+    frameHead(canvas.width/canvas.height);
     try {
       renderer.setViewport(0,0,width/ratio,height/ratio);renderer.setScissor(0,0,width/ratio,height/ratio);renderer.setScissorTest(true);renderer.autoClear=true;
       renderer.render(scene,camera);

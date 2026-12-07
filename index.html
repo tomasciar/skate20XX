@@ -10,7 +10,7 @@
   </head>
   <body>
     <div id="app">
-      <canvas id="game"></canvas>
+      <canvas id="game" tabindex="-1" aria-label="Downhill skating game"></canvas>
       <div id="hud">
         <div class="hud-top">
           <h1>skate20XX</h1>
@@ -22,6 +22,7 @@
             <div class="best" id="best-row"><span id="best-label">Best</span> <span id="best">0</span></div>
           </div>
         </div>
+        <div id="time-trial" hidden></div>
         <div id="trick" class="trick"></div>
         <div id="trick-points" class="trick-points" aria-hidden="true"></div>
         <div id="air-mode" role="status" hidden></div>
@@ -44,31 +45,34 @@
         <select id="board-select" aria-label="Board design"></select>
       </div>
       <div id="ride-settings">
-        <div id="hud-options" role="group" aria-label="Game options">
-          <button type="button" data-option="controls" aria-pressed="true" title="Show or hide the key guide at the bottom of the screen">Show controls</button>
-          <button type="button" data-option="tricks" aria-pressed="true" title="Show or hide trick, grind and landing names in the middle of the screen">Show trick names</button>
-          <button id="weapon-toggle" hidden type="button" aria-pressed="true" title="Show or hide the rider's sword or bat">Show held weapons</button>
-          <button id="camera-toggle" type="button" aria-pressed="false" title="Switch camera view (V)">First person · V</button>
-          <fieldset class="sensitivity-settings">
-            <legend>Movement sensitivity</legend>
-            <div class="sensitivity-setting">
-              <label for="carve-sensitivity">Carve speed <output id="carve-sensitivity-value" for="carve-sensitivity" aria-hidden="true">1.00×</output></label>
-              <input id="carve-sensitivity" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="carve-sensitivity-hint" />
-              <span id="carve-sensitivity-hint" class="sensitivity-hint">Ground steering</span>
-            </div>
-            <div class="sensitivity-setting">
-              <label for="flip-sensitivity">Flip speed <output id="flip-sensitivity-value" for="flip-sensitivity" aria-hidden="true">1.00×</output></label>
-              <input id="flip-sensitivity" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="flip-sensitivity-hint" />
-              <span id="flip-sensitivity-hint" class="sensitivity-hint">Flips &amp; rolls in flip mode</span>
-            </div>
-            <div class="sensitivity-setting">
-              <label for="turn-sensitivity">Turn speed <output id="turn-sensitivity-value" for="turn-sensitivity" aria-hidden="true">1.00×</output></label>
-              <input id="turn-sensitivity" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="turn-sensitivity-hint" />
-              <span id="turn-sensitivity-hint" class="sensitivity-hint">Air steering &amp; boardslide turns</span>
-            </div>
-            <div class="sensitivity-limits"><span>0.5×</span><span>Default 1×</span><span>2×</span></div>
-          </fieldset>
-        </div>
+        <details id="settings-drawer">
+          <summary>Ride settings</summary>
+          <div id="hud-options" role="group" aria-label="Game options">
+            <button type="button" data-option="controls" aria-pressed="true" title="Show or hide the key guide at the bottom of the screen">Show controls</button>
+            <button type="button" data-option="tricks" aria-pressed="true" title="Show or hide trick, grind and landing names in the middle of the screen">Show trick names</button>
+            <button id="weapon-toggle" hidden type="button" aria-pressed="true" title="Show or hide the rider's sword or bat">Show held weapons</button>
+            <button id="camera-toggle" type="button" aria-pressed="false" title="Switch camera view (V)">First person · V</button>
+            <fieldset class="sensitivity-settings">
+              <legend>Movement sensitivity</legend>
+              <div class="sensitivity-setting">
+                <label for="carve-sensitivity">Carve speed <output id="carve-sensitivity-value" for="carve-sensitivity" aria-hidden="true">1.00×</output></label>
+                <input id="carve-sensitivity" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="carve-sensitivity-hint" />
+                <span id="carve-sensitivity-hint" class="sensitivity-hint">Ground steering</span>
+              </div>
+              <div class="sensitivity-setting">
+                <label for="flip-sensitivity">Flip speed <output id="flip-sensitivity-value" for="flip-sensitivity" aria-hidden="true">1.00×</output></label>
+                <input id="flip-sensitivity" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="flip-sensitivity-hint" />
+                <span id="flip-sensitivity-hint" class="sensitivity-hint">Flips &amp; rolls in flip mode</span>
+              </div>
+              <div class="sensitivity-setting">
+                <label for="turn-sensitivity">Turn speed <output id="turn-sensitivity-value" for="turn-sensitivity" aria-hidden="true">1.00×</output></label>
+                <input id="turn-sensitivity" type="range" min="0.5" max="2" step="0.05" value="1" aria-describedby="turn-sensitivity-hint" />
+                <span id="turn-sensitivity-hint" class="sensitivity-hint">Air steering &amp; boardslide turns</span>
+              </div>
+              <div class="sensitivity-limits"><span>0.5×</span><span>Default 1×</span><span>2×</span></div>
+            </fieldset>
+          </div>
+        </details>
         <figure id="rider-preview">
           <img id="rider-portrait" width="192" height="224" alt="Rider face close-up" />
           <figcaption><span id="rider-portrait-name"></span><span>3D face close-up</span></figcaption>
@@ -76,16 +80,33 @@
       </div>
       <div id="audio-controls" role="group" aria-label="Game audio">
         <button id="audio-mute" type="button" aria-pressed="false">Sound on · M</button>
-        <input id="audio-volume" type="range" min="0" max="100" step="1" value="55" aria-label="Sound volume" />
+        <input id="audio-volume" type="range" min="0" max="100" step="1" value="55" aria-label="Master volume" />
+        <button id="mix-button" type="button" popovertarget="soundtrack-mixer" aria-label="Soundtrack and effects mix">Mix</button>
+        <fieldset id="soundtrack-mixer" popover="auto">
+          <legend>Soundtrack</legend>
+          <label for="music-track">Track</label>
+          <select id="music-track"></select>
+          <label for="music-volume">Music</label>
+          <input id="music-volume" type="range" min="0" max="100" value="75" />
+          <label for="effects-volume">Effects</label>
+          <input id="effects-volume" type="range" min="0" max="100" value="36" />
+        </fieldset>
       </div>
       <div id="overlay">
         <div class="overlay-card">
+          <p id="edition-label" hidden></p>
           <h2>skate20XX</h2>
-          <p class="mode-hint">Choose your rider, board design and mode above. Switch any time during your run.</p>
-          <p id="overlay-description">Drop from the floating platform. Green pads beside the landing boost you to 120 mph. Click or press Enter to ride.</p>
+          <label class="course-choice" for="course-select">Course
+            <select id="course-select" title="Start a new run on this course">
+              <option value="classic">Classic downhill</option>
+              <option value="nyc">New York City</option>
+            </select>
+          </label>
+          <p id="trial-goal" hidden></p>
+          <p id="overlay-description">Hold W to push. A and D carve. Hold and release Space to ollie.</p>
           <p id="overlay-best" class="overlay-best" hidden></p>
-          <p class="overlay-keys">W push · A / D carve · Hold S to boardslide<br />Release S, then tap A to face left or D to face right<br />Hold & release Space to ollie, including from manuals<br />Ground: hold ↑ nose manual · ↓ manual · ←/→ grabs<br />Air: arrows grab · Shift + arrows board tricks, hold for doubles to quads, chain them<br />Space toggles W/S flips + A/D rolls<br />R nitro<br />Esc pause · Tab restart · M mute · V camera</p>
-          <button id="start-ride" type="button">Drop in</button>
+          <details class="key-guide"><summary>Keyboard controls</summary><p class="overlay-keys">W push · A / D carve · Hold S to boardslide<br />Release S, then tap A to face left or D to face right<br />Hold & release Space to ollie, including from manuals<br />Ground: hold ↑ nose manual · ↓ manual · ←/→ grabs<br />Air: arrows grab · Shift + arrows board tricks, hold for doubles to quads, chain them<br />Space toggles W/S flips + A/D rolls<br />R nitro<br />Esc pause · Tab restart · M mute · V camera</p></details>
+          <button id="start-ride" type="button" disabled>Loading course…</button>
         </div>
       </div>
     </div>

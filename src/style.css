@@ -217,7 +217,7 @@ html[data-hud-tricks="off"] .trick-points:not(.banked) { opacity: 0; }
   opacity: 0.65 !important;
   margin-top: 16px;
 }
-.mode-hint { font-size: 0.82rem; letter-spacing: 0.02em; }
+#start-ride:disabled { opacity: .65; cursor: progress; }
 #start-ride {
   margin-top: 20px; padding: 10px 30px; border: 0; border-radius: 6px;
   background: var(--accent); color: var(--ink); font: 1.3rem "Bebas Neue", sans-serif;
@@ -324,7 +324,7 @@ html[data-hud-tricks="off"] #trick { display: none; }
   border-radius: 8px;
   background: rgba(12, 18, 24, 0.65);
 }
-#audio-mute {
+#audio-mute, #mix-button {
   border: 0;
   background: transparent;
   color: var(--foam);
@@ -333,11 +333,25 @@ html[data-hud-tricks="off"] #trick { display: none; }
   cursor: pointer;
   white-space: nowrap;
 }
+#mix-button { border-left: 1px solid rgba(232,240,244,0.25); padding-left: 9px; }
+#soundtrack-mixer:popover-open {
+  position: fixed; inset: 66px auto auto 50%; transform: translateX(-50%);
+  width: min(240px, calc(100vw - 24px)); margin: 0;
+  display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center;
+  padding: 8px 12px 12px; min-width: 0; color: var(--foam);
+  background: rgba(12,18,24,0.88); border: 1px solid rgba(232,240,244,0.22); border-radius: 8px;
+  font: 600 0.74rem "DM Sans", sans-serif;
+}
+#soundtrack-mixer legend { padding: 0 4px; }
+#music-track { grid-column: 1 / -1; width: 100%; color-scheme: dark; font: inherit; padding: 4px; }
+#soundtrack-mixer input { width: 100%; min-width: 0; accent-color: var(--accent); }
+#soundtrack-mixer :focus-visible { outline: 2px solid var(--foam); outline-offset: 3px; }
 #audio-volume { width: 75px; accent-color: var(--accent); }
 #audio-controls :focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
 #audio-controls :disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 600px) {
   #audio-controls { top: auto; bottom: 76px; }
+  #soundtrack-mixer:popover-open { inset: auto auto 119px 50%; }
   #mode-controls { left: 16px; top: 70px; }
   #character-controls { left: 16px; top: 114px; }
   #board-controls { left: 16px; top: 161px; }
@@ -364,3 +378,31 @@ html[data-hud-tricks="off"] #trick { display: none; }
 .nitro.recharging { color: var(--foam); opacity: .55; }
 
 #weapon-toggle[hidden] { display: none; }
+
+.course-choice { display: inline-flex; align-items: center; gap: 12px; margin: 6px 0 16px; font-size: .85rem; }
+.course-choice select { padding: 8px 12px; border: 1px solid #7a878c; border-radius: 5px; color: #f5f6f0; background: #18252b; font: inherit; cursor: pointer; }
+#edition-label { color: var(--accent); font-size: .85rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+#trial-goal { color: var(--accent); font-weight: 600; }
+.key-guide summary { display: inline-block; padding: 4px; font-size: .8rem; text-decoration: underline; cursor: pointer; }
+#time-trial { position: absolute; right: 24px; top: 155px; max-width: 235px; padding: 8px 12px; color: var(--accent); background: #151812df; border-inline-start: 3px solid currentColor; font-size: .82rem; font-variant-numeric: tabular-nums; }
+#app:has(#overlay:not(.hidden)) #time-trial { display: none; }
+@media (min-width: 761px) {
+  .overlay-card { max-width: min(540px, 52vw); background: rgba(12,18,24,.83); border-radius: 12px; }
+}
+
+#settings-drawer summary { width: max-content; padding: 7px 12px; border: 1px solid #828f926b; border-radius: 6px; font-size: .8rem; color: var(--foam); background: rgba(12,18,24,.88); cursor: pointer; }
+#settings-drawer[open] summary { margin-bottom: 4px; }
+#rider-preview { align-self: start; }
+#game:focus { outline: none; }
+@media (max-width: 760px) {
+  #overlay { padding: 0 12px 1rem; align-items: end; }
+  .overlay-card { width: min(100%, 430px); max-height: 47dvh; overflow-y: auto; padding: 16px; border-radius: 10px; background: rgba(12,18,24,.93); }
+  .overlay-card h2 { font-size: 2.3rem; margin-bottom: 5px; }
+  .course-choice { margin: 0 0 8px; }
+  #start-ride { margin-top: 8px; }
+  #app:has(#overlay:not(.hidden)) #soundtrack-mixer:popover-open { inset: 58px 12px auto auto; transform: none; }
+  #app:has(#overlay:not(.hidden)) #audio-controls { top: 16px; right: 12px; bottom: auto; left: auto; transform: none; }
+  #app:has(#overlay:not(.hidden)) .hud-stats,
+  #app:has(#overlay:not(.hidden)) .hud-bottom { visibility: hidden; }
+  #ride-settings { max-height: calc(53dvh - 208px); }
+}

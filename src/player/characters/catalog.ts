@@ -14,9 +14,9 @@ export type CharacterId=(typeof CHARACTERS)[number]['id'];
 export const CHARACTER_STORAGE_KEY='skate20XX.character';
 type StorageLike=Pick<Storage,'getItem'|'setItem'>;
 export function isCharacterId(value:unknown):value is CharacterId {return CHARACTERS.some(character=>character.id===value);}
-export function loadCharacter(storage?:StorageLike):CharacterId {
-  try {const value=readGameValue(storage ?? globalThis.localStorage, CHARACTER_STORAGE_KEY);return isCharacterId(value)?value:'boy';}
-  catch {return 'boy';}
+export function loadCharacter(storage?:StorageLike, fallback:CharacterId='boy'):CharacterId {
+  try {const value=readGameValue(storage ?? globalThis.localStorage, CHARACTER_STORAGE_KEY);return isCharacterId(value)?value:fallback;}
+  catch {return fallback;}
 }
 export function saveCharacter(character:CharacterId,storage?:StorageLike) {
   try {(storage ?? globalThis.localStorage).setItem(CHARACTER_STORAGE_KEY,character);}catch { /* Storage may be disabled. */ }

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import {BOARD_STYLES,BOARD_STYLE_STORAGE_KEY,applyBoardStyle,boardTexture,boardStyle,loadBoardStyle,saveBoardStyle} from '../src/boards.ts';
+import {BOARD_STYLES,BOARD_STYLE_STORAGE_KEY,applyBoardStyle,boardTexture,boardStyle,boardUVs,loadBoardStyle,saveBoardStyle} from '../src/boards.ts';
 import {createBoardControls} from '../src/ui/boards.ts';
 import {createSkaterVisual} from '../src/player/visuals/skaterVisual.ts';
 import {createBoardPlayer} from '../src/player/board.ts';
@@ -49,6 +49,15 @@ test('board selector saves valid changes once, updates its swatch and gives keyb
     if(oldDocument)globalThis.document=oldDocument;else delete (globalThis as Record<string,unknown>).document;
     if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete (globalThis as Record<string,unknown>).localStorage;
   }
+});
+
+test('the nose stays at the top of each print when the deck is flipped over', () => {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([-1,0,-2, 1,0,2], 3));
+  boardUVs(geo, 1, 2);
+  assert.deepEqual([...geo.getAttribute('uv').array], [0,1,1,0]);
+  boardUVs(geo, 1, 2, true);
+  assert.deepEqual([...geo.getAttribute('uv').array], [1,1,0,0]);
 });
 
 test('every design graphic is distinct, bounded in size, opaque and reused across updates',()=>{

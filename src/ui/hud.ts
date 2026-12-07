@@ -21,7 +21,9 @@ export function createHud() {
   function showOverlay() {
     overlay.classList.remove("hidden");
     overlay.querySelector("h2")!.textContent = "PAUSED";
-    overlay.querySelector("#overlay-description")!.textContent = "Click or press Enter to keep rolling";
+    overlay.querySelector("#overlay-description")!.textContent = "Press Enter to resume, or choose a course for a new run.";
+    const button = document.getElementById("start-ride");
+    if (button) button.textContent = "Resume";
   }
 
   /** Airs per run that show the flip-mode hint. */

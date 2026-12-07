@@ -21,8 +21,8 @@ export type BoardStyleId=(typeof BOARD_STYLES)[number]['id'];
 export const BOARD_STYLE_STORAGE_KEY='skate20XX.boardStyle';
 type StorageLike=Pick<Storage,'getItem'|'setItem'>;
 export function isBoardStyleId(value:unknown):value is BoardStyleId{return BOARD_STYLES.some(style=>style.id===value);}
-export function loadBoardStyle(storage?:StorageLike):BoardStyleId {
-  try{const value=readGameValue(storage ?? globalThis.localStorage, BOARD_STYLE_STORAGE_KEY);return isBoardStyleId(value)?value:'classic';}catch{return 'classic';}
+export function loadBoardStyle(storage?:StorageLike, fallback:BoardStyleId='classic'):BoardStyleId {
+  try{const value=readGameValue(storage ?? globalThis.localStorage, BOARD_STYLE_STORAGE_KEY);return isBoardStyleId(value)?value:fallback;}catch{return fallback;}
 }
 export function saveBoardStyle(style:BoardStyleId,storage?:StorageLike) {
   try{(storage??globalThis.localStorage).setItem(BOARD_STYLE_STORAGE_KEY,style);}catch{/* Storage can be disabled. */}
@@ -63,7 +63,10 @@ export function boardTexture(id:BoardStyleId,grip=false):THREE.DataTexture {
     const angle=i*Math.PI/5-Math.PI/2,rad=r*(i%2?0.43:1);return [x+Math.cos(angle)*rad,y+Math.sin(angle)*rad*w/h];
   }),color);
   fill(grip?0x20272b:p.deck);
-  if(grip) {
+  const finish = (p as {paintFinish?: (grip: boolean, brush: BoardBrush) => void}).paintFinish;
+  if (finish) {
+    finish(grip, {rect,disk,line,polygon,star});
+  } else if(grip) {
     // Fine, fixed grain plus large end marks that remain visible around the rider's feet.
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const n=((x*374761393+y*668265263)^(x*y*31))>>>0;if(n%11<3)pixel(x,y,n%2?0x30373a:0x171e22);}
     for(const y of [0.08,0.88])polygon([[0.16,y],[0.5,y+0.045],[0.84,y],[0.84,y+0.025],[0.5,y+0.07],[0.16,y+0.025]],p.accent);
@@ -115,9 +118,13 @@ export function boardMaterial(surface:BoardSurface) {
   return material;
 }
 /** UVs follow board length, so the same graphics fit either outline and its raised tips. */
-export function boardUVs(geometry:THREE.BufferGeometry,halfWidth:number,halfLength:number) {
+export function boardUVs(geometry:THREE.BufferGeometry,halfWidth:number,halfLength:number,underside=false) {
   const positions=geometry.getAttribute('position'),uv=new Float32Array(positions.count*2);
-  for(let i=0;i<positions.count;i++){uv[i*2]=(positions.getX(i)/halfWidth+1)/2;uv[i*2+1]=(positions.getZ(i)/halfLength+1)/2;}
+  // Nose points down -Z. Match the artwork's top edge to it from either viewing side.
+  for(let i=0;i<positions.count;i++) {
+    uv[i*2]=(1 + (underside ? -1 : 1) * positions.getX(i)/halfWidth)/2;
+    uv[i*2+1]=(1 - positions.getZ(i)/halfLength)/2;
+  }
   geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));return geometry;
 }
 /** Materials stay in place so board fragments in an active crash update too. */

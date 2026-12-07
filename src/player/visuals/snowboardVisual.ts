@@ -25,7 +25,7 @@ export function createSnowboardVisual() {
   const topsheet=new THREE.ShapeGeometry(outline,12);topsheet.rotateX(-Math.PI/2);topsheet.translate(0,SNOWBOARD.baseY+0.019,0);
   boardUVs(topsheet,0.145,0.68);add(rocker(topsheet),top);
   const underside=new THREE.ShapeGeometry(outline,12);underside.rotateX(Math.PI/2);underside.translate(0,SNOWBOARD.baseY,0);
-  boardUVs(underside,0.145,0.68);add(rocker(underside),top);
+  boardUVs(underside,0.145,0.68,true);add(rocker(underside),top);
   const box=(size:number[],mat:THREE.Material,x:number,y:number,z:number)=>{
     const mesh=add(new THREE.BoxGeometry(size[0],size[1],size[2]),mat);mesh.position.set(x,y,z);return mesh;
   };

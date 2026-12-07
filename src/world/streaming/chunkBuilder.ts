@@ -40,6 +40,7 @@ import type {makeSharedMaterials} from '../rendering/materials.ts';
 type ChunkContentOptions={
   index:number;
   course?:CourseStyle;
+  finishAt?:number;
   root:THREE.Group;
   angle:number;
   sunOnHill:THREE.Vector3;
@@ -50,7 +51,7 @@ type ChunkContentOptions={
 };
 
 /** Build deterministic course content, yielding between the same bounded work units as the runtime. */
-export function* buildChunkContent({index,course='classic',root,angle,sunOnHill,asphaltMaterial,mats,startPlatform,rails}:ChunkContentOptions) {
+export function* buildChunkContent({index,course='classic',finishAt,root,angle,sunOnHill,asphaltMaterial,mats,startPlatform,rails}:ChunkContentOptions) {
   const rng=seededRandom(Math.imul(index,2654435761)^0x9e3779b9);
   const plan=planChunk(index), city=course==='nyc';
   const {entering}=plan;
@@ -109,6 +110,19 @@ export function* buildChunkContent({index,course='classic',root,angle,sunOnHill,
   deck.castShadow = true;
   deck.position.set(0, 0, -RAMP.chunkLength / 2);
   root.add(warpCourse(deck));
+
+  if (finishAt !== undefined && Math.floor(finishAt / RAMP.chunkLength) === index) {
+    const localFinish = finishAt - index * RAMP.chunkLength;
+    const tiles = 16, size = RAMP.width / tiles;
+    for (let column = 0; column < tiles; column++) {
+      const paint = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mats.dash);
+      paint.rotation.x = -Math.PI / 2;
+      paint.position.set((column + .5) * size - RAMP.width / 2, RAMP.thickness / 2 + .014,
+        -localFinish - (column % 2 + .5) * size);
+      paint.userData.collision = false;
+      root.add(warpCourse(paint));
+    }
+  }
 
   for (const side of [-1, 1] as const) {
     // Most edges are open to explore. Short ridge sections still mark exposed shoulders.

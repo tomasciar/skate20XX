@@ -55,7 +55,12 @@ test('districts arrive in varied runs that always start with a sign and never re
 test('input edges survive render-only frames and are consumed once', () => {
   const events = new EventTarget();
   Object.assign(globalThis, { window: events });
-  const input = createInput(); const controller = createController();
+  let riding = false;
+  const input = createInput(() => riding); const controller = createController();
+  const tab = Object.assign(new Event('keydown', {cancelable:true}), {code:'Tab', repeat:false});
+  assert.ok(events.dispatchEvent(tab), 'Tab can focus the menu while paused');
+  assert.equal(input.state.reset, false);
+  riding = true;
   const key = (type: string, code: string) => events.dispatchEvent(Object.assign(new Event(type), { code, repeat: false }));
   key('keydown', 'Space'); input.beginFrame(); controller.update(input.state, 1 / 60); input.consume();
   key('keyup', 'Space'); key('keydown', 'ShiftLeft'); key('keydown', 'ArrowLeft'); input.beginFrame(); input.beginFrame();

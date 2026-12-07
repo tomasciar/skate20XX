@@ -21,7 +21,7 @@ export type InputState = {
   flickReady: boolean;
 };
 
-export function createInput(): {
+export function createInput(isRiding = () => true): {
   state: InputState;
   beginFrame: () => void;
   clear: () => void;
@@ -55,6 +55,7 @@ export function createInput(): {
   let pendingFlick: { x: number; y: number } | null = null;
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (!isRiding()) return;
     if (typeof HTMLElement !== "undefined" && e.target instanceof HTMLElement && e.target.closest("button, input, select, textarea")) return;
     if(e.ctrlKey || e.metaKey || e.altKey)return;
     if (["Tab", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {

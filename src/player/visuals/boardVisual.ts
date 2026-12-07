@@ -41,8 +41,7 @@ export function createBoardVisual() {
   const underside=new THREE.ShapeGeometry(outline,10);underside.rotateX(Math.PI/2);
   const undersidePositions=underside.getAttribute('position');
   for(let i=0;i<undersidePositions.count;i++)undersidePositions.setY(i,-0.0096+Math.max(0,Math.abs(undersidePositions.getZ(i))-0.27)*0.3);
-  underside.computeVertexNormals();boardUVs(underside,0.105,0.44);mesh(skateDeck,underside,graphic);
-  box(skateDeck, [0.13, 0.004, 0.38], orange, 0, -0.021, 0);
+  underside.computeVertexNormals();boardUVs(underside,0.105,0.44,true);mesh(skateDeck,underside,graphic);
   const wheels: THREE.Object3D[] = [];
   for (const z of [-BOARD.truckZ, BOARD.truckZ]) {
     box(skateDeck, [0.08, 0.014, 0.08], steel, 0, -0.025, z);

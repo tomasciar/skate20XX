@@ -1,17 +1,29 @@
 import { readGameValue } from '../storage.ts';
+import { createSoundtrack, soundtrack } from './soundtrack.ts';
+import type { TrackId } from './soundtrack.ts';
 import { synthesizeLoop } from './textures.ts';
 import type { RideTexture } from './textures.ts';
 import {speedFromMph} from '../units.ts';
 import { createSoundEvents } from './events.ts';
 import type { RideAudioState, SoundEvent, RideSound } from './events.ts';
 
-export type AudioPreferences = { muted: boolean; volume: number };
+export type AudioPreferences = {
+  muted: boolean; volume: number; music: number; effects: number; track: TrackId;
+};
+const defaults: AudioPreferences = { muted: false, volume: 0.55, music: 0.75, effects: 0.36, track: soundtrack[0].id };
 const PREF_KEY = 'skate20XX-audio';
+function level(value: number, fallback: number) {
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
+}
 export function readAudioPreferences(storage?: Pick<Storage, 'getItem'>): AudioPreferences {
   try {
     const value = JSON.parse((storage && readGameValue(storage, PREF_KEY)) ?? '{}');
-    return { muted: value?.muted === true, volume: Number.isFinite(value?.volume) ? Math.max(0, Math.min(1, value.volume)) : 0.55 };
-  } catch { return { muted: false, volume: 0.55 }; }
+    return {
+      muted: value?.muted === true, volume: level(value?.volume, defaults.volume),
+      music: level(value?.music, defaults.music), effects: level(value?.effects, defaults.effects),
+      track: soundtrack.find(track => track.id === value?.track)?.id ?? defaults.track,
+    };
+  } catch { return { ...defaults }; }
 }
 
 /** Short, unpitched wood/truck contacts: a tight "chk", with a second truck on landing. */
@@ -55,8 +67,12 @@ export function synthesizeEffect(kind: RideSound, sampleRate: number) {
     let value = 0;
     // Short resonant wood/metal transients carry the identity; texture stays underneath.
     if (kind === 'push') value = (smooth * 0.20 + Math.sin(2 * Math.PI * 94 * t) * 0.12) * Math.sin(Math.PI * u);
-    if (kind === 'grindOn' || kind === 'grindOff') value = (smooth * 0.07 + Math.sin(2 * Math.PI * 1250 * t) * 0.24
-      + Math.sin(2 * Math.PI * 1873 * t) * 0.12) * Math.exp(-u * 7);
+    if (kind === 'grindOn' || kind === 'grindOff') {
+      const hit = kind === 'grindOn';
+      const rail = Math.sin(2 * Math.PI * (hit ? 806 : 628) * t) * 0.16
+        + Math.sin(2 * Math.PI * 1477 * t) * 0.065 * Math.exp(-t * 42);
+      value = rail * Math.exp(-t * (hit ? 54 : 78)) + smooth * 0.23 * Math.exp(-u * 6);
+    }
     if (kind === 'trick') value = smooth * Math.sin(Math.PI * u) * 0.30;
     if (kind === 'bail') value = (smooth * 0.15 + Math.sin(2 * Math.PI * 54 * t) * 0.38
       + Math.sin(2 * Math.PI * 310 * t) * 0.12) * Math.exp(-u * 5);
@@ -79,12 +95,23 @@ export function rideMix(state: RideAudioState) {
 }
 
 type Loop = { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode };
-export function createGameAudio(options: { createContext?: () => AudioContext; storage?: Storage } = {}) {
+export function createGameAudio(options: {
+  createContext?: () => AudioContext; createMedia?: () => HTMLAudioElement;
+  storage?: Storage; onTrackChange?: (id: TrackId) => void;
+} = {}) {
   let storage = options.storage;
   if (!storage) { try { storage = window.localStorage; } catch { /* Private browsing can deny storage. */ } }
   const preferences = readAudioPreferences(storage);
   const events = createSoundEvents();
   let context: AudioContext | null = null, master: GainNode | null = null;
+  let fxBus: GainNode | null = null, musicBus: GainNode | null = null;
+  let musicSource: MediaElementAudioSourceNode | null = null;
+  const radio = createSoundtrack(preferences.track, () => {
+    const media = options.createMedia ? options.createMedia() : new Audio();
+    musicSource = context!.createMediaElementSource(media);
+    musicSource.connect(musicBus!);
+    return media;
+  }, id => { preferences.track = id; save(); options.onTrackChange?.(id); });
   let running = false, unavailable = false;
   let suspendTimer: ReturnType<typeof setTimeout> | undefined;
   let loops: Loop[] = [];
@@ -94,7 +121,14 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
   function fade(param: AudioParam, value: number, time = 0.04) {
     if (context) param.setTargetAtTime(value, context.currentTime, time);
   }
-  function applyVolume() { if (master) fade(master.gain, running && !preferences.muted ? preferences.volume : 0, 0.02); }
+  function applyVolume() {
+    if (!master || !musicBus || !fxBus) return;
+    const audible = running && !preferences.muted && preferences.volume > 0;
+    fade(master.gain, audible ? preferences.volume : 0, 0.02);
+    fade(fxBus.gain, preferences.effects);
+    fade(musicBus.gain, preferences.music);
+    radio.setPlaying(audible && preferences.music > 0);
+  }
   function save() { try { storage?.setItem(PREF_KEY, JSON.stringify(preferences)); } catch { /* Audio still works without persistence. */ } }
   function initialize() {
     if (context || unavailable) return;
@@ -107,7 +141,10 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
       const lowCut = context.createBiquadFilter(), highCut = context.createBiquadFilter();
       lowCut.type = 'highpass'; lowCut.frequency.value = 30; lowCut.Q.value = 0.7;
       highCut.type = 'lowpass'; highCut.frequency.value = 3400; highCut.Q.value = 0.7;
-      master.connect(lowCut); lowCut.connect(highCut); highCut.connect(limiter); limiter.connect(context.destination);
+      fxBus = context.createGain(); fxBus.gain.value = preferences.effects;
+      musicBus = context.createGain(); musicBus.gain.value = preferences.music;
+      fxBus.connect(lowCut); lowCut.connect(highCut); highCut.connect(master);
+      musicBus.connect(master); master.connect(limiter); limiter.connect(context.destination);
       loops = (['roll', 'wind', 'grind', 'skid'] as RideTexture[]).map((kind, i) => {
         const source = context!.createBufferSource(), filter = context!.createBiquadFilter(), gain = context!.createGain();
         const data = synthesizeLoop(kind, context!.sampleRate);
@@ -115,7 +152,7 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
         buffer.copyToChannel(data, 0);
         source.buffer = buffer; source.loop = true; filter.type = 'lowpass';
         filter.frequency.value = [850, 450, 2200, 1500][i]!; filter.Q.value = 0.55;
-        gain.gain.value = 0; source.connect(filter); filter.connect(gain); gain.connect(master!);
+        gain.gain.value = 0; source.connect(filter); filter.connect(gain); gain.connect(fxBus!);
         source.start(0, i * 0.37); return { source, filter, gain };
       });
     } catch {
@@ -125,7 +162,7 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
     }
   }
   function play(event: SoundEvent) {
-    if (!context || !master || !running || preferences.muted || context.state !== 'running' || voices.size >= 12) return;
+    if (!context || !fxBus || !running || !preferences.effects || preferences.muted || context.state !== 'running' || voices.size >= 12) return;
     let buffer = effects.get(event.kind);
     if (!buffer) {
       const data = synthesizeEffect(event.kind, context.sampleRate);
@@ -133,7 +170,7 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
     }
     const source = context.createBufferSource(), gain = context.createGain();
     source.buffer = buffer; gain.gain.value = event.strength * 0.85;
-    source.connect(gain); gain.connect(master); voices.add(source); voiceGains.set(source, gain);
+    source.connect(gain); gain.connect(fxBus); voices.add(source); voiceGains.set(source, gain);
     source.onended = () => { source.disconnect(); gain.disconnect(); voices.delete(source); voiceGains.delete(source); };
     source.start();
   }
@@ -175,7 +212,9 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
   }
   function reset() { events.reset(); stopVoices(); for (const loop of loops) fade(loop.gain.gain, 0, 0.01); }
   function dispose() {
+    running = false;
     clearTimeout(suspendTimer); stopVoices();
+    radio.dispose(); musicSource?.disconnect(); musicSource = null;
     for (const loop of loops) { loop.source.stop(); loop.source.disconnect(); loop.filter.disconnect(); loop.gain.disconnect(); }
     loops = []; effects.clear(); if (context) void context.close().catch(() => {});
     context = null; master = null;
@@ -185,6 +224,9 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
     get available() { return !unavailable; },
     setRunning, step, mix, reset, dispose,
     setMuted(muted: boolean) { preferences.muted = muted; save(); applyVolume(); },
-    setVolume(volume: number) { if (Number.isFinite(volume)) { preferences.volume = Math.max(0, Math.min(1, volume)); save(); applyVolume(); } },
+    setVolume(volume: number) { preferences.volume = level(volume, preferences.volume); save(); applyVolume(); },
+    setMusic(volume: number) { preferences.music = level(volume, preferences.music); save(); applyVolume(); },
+    setEffects(volume: number) { preferences.effects = level(volume, preferences.effects); save(); applyVolume(); },
+    selectTrack: radio.select,
   };
 }

@@ -15,7 +15,13 @@ test('paused portraits share the actual head materials and restore renderer stat
     setScissorTest:(enabled:boolean)=>{scissorTest=enabled;},
     setViewport:(x:number|THREE.Vector4,y?:number,z?:number,w?:number)=>{if(x instanceof THREE.Vector4)viewport.copy(x);else viewport.set(x,y!,z!,w!);},
     setScissor:(x:number|THREE.Vector4,y?:number,z?:number,w?:number)=>{if(x instanceof THREE.Vector4)scissor.copy(x);else scissor.set(x,y!,z!,w!);},
-    render:(scene:THREE.Scene)=>{rendered=scene;if(fail)throw Error('render failed');},
+    render:(scene:THREE.Scene,camera:THREE.OrthographicCamera)=>{
+      rendered=scene;
+      const bounds=new THREE.Box3().setFromObject(scene.getObjectByName('head')!);
+      const height=bounds.max.y-bounds.min.y,framing=camera.top-camera.bottom;
+      assert.ok(height/framing>.65 && height/framing<1,'the full head should fill the portrait');
+      if(fail)throw Error('render failed');
+    },
   };
   try {
     const rider=createSkaterVisual(),portrait=createRiderPortrait(renderer as never,rider.root);
