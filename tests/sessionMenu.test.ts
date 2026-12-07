@@ -62,6 +62,16 @@ test('setup, guide and options wait for a deliberate drop-in and return focus to
     key('Escape');
     assert.equal(rides,2); assert.equal(focus,'game');
     node('pause-ride').click(); assert.ok(menu.showsSetup);
+    menu.finishTutorial('basic','skate');
+    assert.equal(focus,'finish-title');
+    assert.equal(node('finish-title').textContent,'Are you ready to skate for real?');
+    key('Enter'); key('Escape');
+    assert.equal(rides,2,'the finish screen waits for a selected ride');
+    menu.ride(); menu.pause();
+    assert.ok(menu.showsSetup); assert.ok(node('tutorial-finish').hidden);
+    menu.finishTutorial('extended','snowboard');
+    assert.equal(node('finish-title').textContent,'Are you ready to ride for real?');
+    assert.equal(node('finish-extended-label').textContent,'Replay the extended tutorial');
   } finally {
     for (const [key,descriptor] of prior) {
       if (descriptor) Object.defineProperty(globalThis,key,descriptor);

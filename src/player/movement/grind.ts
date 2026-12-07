@@ -115,9 +115,9 @@ export function createGrindSystem() {
   /** `position` is the visible board's origin. Returns true whenever the grind owned this tick, including the tick it ends. */
   function update(dt: number, position: THREE.Vector3, velocity: THREE.Vector3,
     forward: THREE.Vector3, normal: THREE.Vector3, rails: readonly GrindRail[],
-    steer: number, ollie: boolean, braking: boolean, canCatch: boolean, tuck = 0) {
+    steer: number, ollie: boolean, braking: boolean, canCatch: boolean, tuck = 0, travelScale = 1) {
     cooldown = Math.max(0, cooldown - dt);
-    if (!state.active && cooldown === 0 && canCatch && velocity.length() > 2) {
+    if (!state.active && cooldown === 0 && canCatch && velocity.length() > 2 * travelScale) {
       for (const rail of rails) if (tryCatch(rail, position, velocity, forward, normal)) break;
     }
     if (!state.active) return false;
@@ -147,10 +147,10 @@ export function createGrindSystem() {
       liftSpeed -= 18 * railNormal.y * dt;
       if (lift + liftSpeed * dt <= 0) liftSpeed = -lift / dt;
     } else liftSpeed += (-w * w * lift - 2 * w * liftSpeed) * dt;
-    const signedSpeed = velocity.dot(tangent);
+    const signedSpeed = velocity.dot(tangent) / travelScale;
     const gravity = -18 * tangent.y;
     const drag = (braking ? GRIND.brake : friction) * direction;
-    const speed = dragSpeed(Math.max(0,(signedSpeed + (gravity - drag) * dt)*direction),dt,tuck);
+    const speed = dragSpeed(Math.max(0,(signedSpeed + (gravity - drag) * dt)*direction),dt,tuck) * travelScale;
     position.copy(rail.start).addScaledVector(tangent, along).addScaledVector(deckUp, contactHeight)
       .addScaledVector(nose, -reach).addScaledVector(cross, side).addScaledVector(railNormal, lift);
     velocity.copy(tangent).multiplyScalar(speed * direction).addScaledVector(cross, sideSpeed).addScaledVector(railNormal, liftSpeed);
@@ -159,7 +159,7 @@ export function createGrindSystem() {
     if (ollie) {
       // Pop off the rail itself, even if the board had not finished settling onto it.
       release('Ollie out'); velocity.addScaledVector(railNormal, GRIND.pop - liftSpeed);
-    } else if (speed < 0.5) {
+    } else if (speed < 0.5 * travelScale) {
       release('Slipped off');
     }
     return true;

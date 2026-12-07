@@ -8,6 +8,7 @@ import { createTrickSystem } from '../src/player/tricks/tricks.ts';
 import { BOARD } from '../src/player/dimensions.ts';
 import type { InputState } from '../src/input.ts';
 import type { RampWorld } from '../src/world/ramp.ts';
+import type { RideDifficulty } from '../src/rideDifficulty.ts';
 
 const dt=1/120;
 const idle:PlayerIntent={grabModifier:false,grabDX:0,grabDY:0,push:0,steer:0,crouch:false,crouchHold:0,
@@ -53,7 +54,7 @@ test('shallow uphill wheel gaps retain carving, fitted wheel height and the supp
   }
 });
 
-async function fixture(pitch=0) {
+async function fixture(pitch=0, difficulty: RideDifficulty='regular') {
   await RAPIER.init();
   const world=new RAPIER.World({x:0,y:-18,z:0});world.timestep=dt;
   const rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),pitch);
@@ -66,7 +67,7 @@ async function fixture(pitch=0) {
     surfaceNormal:new THREE.Vector3(0,1,0),forward:new THREE.Vector3(0,0,-1),distance:0,grindRails:[],
     scroll:()=>new THREE.Vector3(),reset:()=>{},prepareNextChunk:()=>true,flushDeferredDestroy:()=>{}};
   const player=createBoardPlayer(new THREE.Scene(),world,ramp),tricks=createTrickSystem();
-  const update=(intent:PlayerIntent=idle,seconds=dt)=>player.update(seconds,intent,tricks.state);
+  const update=(intent:PlayerIntent=idle,seconds=dt)=>player.update(seconds,intent,tricks.state,difficulty);
   const tick=(intent:PlayerIntent=idle)=>{update(intent);world.step();player.sync(false);};
   for(let i=0;i<90;i++)tick();
   assert.equal(player.grounded,true);
@@ -77,6 +78,30 @@ async function fixture(pitch=0) {
   };
   return {world,player,tricks,normal,update,tick,gap};
 }
+
+test('easy mode covers 60% of the distance while pushing on flat ground or coasting downhill', async () => {
+  for (const pitch of [0, -0.18]) {
+    const regular = await fixture(pitch), easy = await fixture(pitch, 'easy');
+    try {
+      const drive = pitch === 0 ? {...idle, push: 1} : idle;
+      const regularStart = regular.player.position.z, easyStart = easy.player.position.z;
+      for (let i=0; i<360; i++) { regular.tick(drive); easy.tick(drive); }
+      const regularDistance = regularStart - regular.player.position.z;
+      const easyDistance = easyStart - easy.player.position.z;
+      assert.ok(regularDistance > 5);
+      assert.ok(Math.abs(easyDistance / regularDistance - 0.6) < 0.015, `distance ratio ${easyDistance / regularDistance}`);
+      if (pitch !== 0) continue;
+      regular.tick(pop); easy.tick(pop);
+      assert.ok(regular.player.airborne && easy.player.airborne);
+      for (let i=0; i<180 && regular.player.airborne; i++) {
+        regular.tick(); easy.tick();
+        assert.ok(Math.abs(regular.player.position.y - easy.player.position.y) < 0.01, 'same jump arc at the same real time');
+        assert.equal(easy.player.airborne, regular.player.airborne);
+      }
+      assert.equal(easy.player.landingCount, 1);
+    } finally { regular.world.free(); easy.world.free(); }
+  }
+});
 
 test('Space charges and pops across a small wheel gap, including uphill, without faking contact',async()=>{
   for(const pitch of [0,0.08]) {

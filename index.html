@@ -26,10 +26,21 @@
         </div>
         <div id="air-mode" role="status" hidden></div>
         <div id="grind-balance" role="meter" aria-label="Grind balance" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
-        <div class="telemetry">
-          <div class="speed"><span id="speed">0</span> <small>mph</small></div>
-          <div class="distance"><span id="distance">0</span> m</div>
-          <div id="nitro">R · Nitro ready</div>
+        <div class="ride-footer">
+          <div class="telemetry">
+            <div class="speed"><span id="speed">0</span> <small>mph</small></div>
+            <div class="distance"><span id="distance">0</span> m</div>
+            <div id="nitro">R · Nitro ready</div>
+            <div id="easy-pace" hidden>Easy · 0.6× riding speed</div>
+          </div>
+          <aside id="tutorial-card" aria-label="Tutorial" hidden>
+            <div role="status" aria-live="polite" aria-atomic="true">
+              <span id="tutorial-progress"></span>
+              <h2 id="tutorial-title"></h2>
+              <p id="tutorial-cue"></p>
+            </div>
+            <small><kbd>Esc</kbd> Pause for tutorial options</small>
+          </aside>
         </div>
       </div>
 
@@ -64,11 +75,31 @@
               <p id="overlay-best" class="sheet-note" hidden></p>
               <div class="session-actions">
                 <button id="start-ride" class="start" type="button" disabled><span id="start-label">Loading course…</span><span aria-hidden="true">➜</span></button>
+                <div class="tutorial-entry">
+                  <span id="tutorial-invite">New here?</span>
+                  <button id="start-tutorial" type="button" disabled>Try the tutorial</button>
+                  <button id="start-extended" type="button" disabled hidden>Extended tutorial</button>
+                </div>
+                <div id="tutorial-actions" class="tutorial-entry" hidden>
+                  <div class="paused-lesson"><span id="paused-lesson"></span><p id="paused-cue"></p></div>
+                  <button id="skip-lesson" type="button">Skip lesson</button>
+                  <button id="end-tutorial" type="button">End tutorial</button>
+                </div>
                 <div class="menu-links">
                   <button id="open-controls" type="button"><i class="keyboard-icon" aria-hidden="true"></i>Keyboard controls</button>
                   <button id="open-options" type="button"><i class="sliders-icon" aria-hidden="true"></i>Options</button>
                 </div>
               </div>
+            </div>
+          </section>
+
+          <section id="tutorial-finish" class="finish-sheet paper-screen" aria-labelledby="finish-title" hidden>
+            <p id="finish-note">Congrats on finishing the tutorial!</p>
+            <h2 id="finish-title" tabindex="-1" aria-describedby="finish-note">Are you ready to skate for real?</h2>
+            <div class="finish-choices">
+              <button type="button" id="finish-easy"><strong>Keep riding in easy mode</strong><small>0.6× riding speed and more room to land.</small></button>
+              <button type="button" id="finish-extended"><strong id="finish-extended-label">Try the extended tutorial</strong><small>Try manuals, grabs, frontflips, backflips and board trick combos.</small></button>
+              <button type="button" id="finish-regular"><strong>Play in regular mode</strong><small>Full speed and standard landings.</small></button>
             </div>
           </section>
 
@@ -111,6 +142,8 @@
               </section>
               <section><h3>Ride settings</h3>
                 <div id="hud-options">
+                  <button id="easy-toggle" class="toggle" type="button" aria-pressed="false" aria-describedby="easy-description">Easy mode</button>
+                  <p id="easy-description">0.6× riding speed and more forgiving landings.</p>
                   <button type="button" data-option="controls" class="toggle" aria-pressed="true">Midair control hints</button>
                   <button type="button" data-option="tricks" class="toggle" aria-pressed="true">Trick names</button>
                   <button id="weapon-toggle" hidden class="toggle" type="button" aria-pressed="true">Held weapons</button>

@@ -8,6 +8,7 @@ import type {createGrindSystem} from './movement/grind.ts';
 import type {createAirRotation} from './movement/airRotation.ts';
 import type {createSlide} from './movement/slide.ts';
 import type {RideMode} from '../mode.ts';
+import type {RideDifficulty} from '../rideDifficulty.ts';
 import type {CharacterId} from './characters/catalog.ts';
 import type {BoardStyleId} from '../boards.ts';
 
@@ -39,7 +40,7 @@ export type BoardPlayer = {
   uprightDot: number;
   position: THREE.Vector3;
   velocity: THREE.Vector3;
-  update: (dt: number, intent: PlayerIntent, tricks: TrickState) => void;
+  update: (dt: number, intent: PlayerIntent, tricks: TrickState, difficulty?: RideDifficulty) => void;
   sync: (paint?: boolean) => void;
   render: (alpha: number, dt: number) => void;
   renderPosition: THREE.Vector3;

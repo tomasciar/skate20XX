@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import {isLooseProp,isSolidObstacle,strikeLooseProp} from '../../world/physics/looseProps.ts';
 import {BOARD_MASS} from './boardPhysics.ts';
+import {RIDE_DIFFICULTY, type RideDifficulty} from '../../rideDifficulty.ts';
 
 /** Obstruction queries and impact thresholds; the coordinator decides when each query runs. */
 export function createCrashDetection(world:RAPIER.World,body:RAPIER.RigidBody,boardCollider:RAPIER.Collider,
@@ -40,14 +41,14 @@ export function createCrashDetection(world:RAPIER.World,body:RAPIER.RigidBody,bo
     return hit;
   }
 
-  function invertedLanding(quat:THREE.Quaternion,boardUp:THREE.Vector3) {
+  function invertedLanding(quat:THREE.Quaternion,boardUp:THREE.Vector3,difficulty:RideDifficulty='regular') {
     // The wheel rays face away from the road when inverted; probe the rider too.
     for(const height of [0,0.55,1.05]) {
       landingProbe.set(0,height,0).applyQuaternion(quat).add(position).addScaledVector(surfaceNormal,0.15);
       const hit=world.castRayAndGetNormal(landingRay,0.32,true,undefined,undefined,undefined,body,isSolidObstacle);
       if(!hit)continue;
       const normal=landingNormal.set(hit.normal.x,hit.normal.y,hit.normal.z);
-      if(normal.dot(surfaceNormal)>0.4 && velocity.dot(normal)<-0.1 && boardUp.dot(normal)<0.75) return true;
+      if(normal.dot(surfaceNormal)>0.4 && velocity.dot(normal)<-0.1 && boardUp.dot(normal)<RIDE_DIFFICULTY[difficulty].minLandingUpDot) return true;
     }
     return false;
   }

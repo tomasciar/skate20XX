@@ -27,6 +27,20 @@ test('an unheld flick is still a single trick with the original timing',()=>{
   assert.deepEqual(tricks.state.boardSpin,{x:0,y:0,z:0});
 });
 
+test('easy mode catches a nearly finished rotation and still bails on a half turn',()=>{
+  for (const difficulty of ['easy','regular'] as const) {
+    for (const fraction of [0.5,0.85,0.97]) {
+      const tricks=createTrickSystem();
+      tricks.tryFlick(-80,0,true);
+      for (let i=0; i<Math.round(fraction*0.45/(2*dt)); i++) {
+        tricks.holdFlick(-1,0); tricks.update(dt,false,1,20,difficulty);
+      }
+      tricks.update(dt,true,1,20,difficulty);
+      assert.equal(tricks.state.bail, fraction===0.5 || (fraction===0.85 && difficulty==='regular'));
+    }
+  }
+});
+
 test('holding the trick input adds rotations up to a quadruple',()=>{
   for(const [hold,name] of [[0.1,'Kickflip'],[0.33,'Double Kickflip'],[0.56,'Triple Kickflip'],[0.8,'Quadruple Kickflip'],[5,'Quadruple Kickflip']] as const) {
     const tricks=createTrickSystem();

@@ -1,4 +1,5 @@
 import { LANDING_SPEED } from "./speed.ts";
+import { RIDE_DIFFICULTY, type RideDifficulty } from '../../rideDifficulty.ts';
 
 const DEG = Math.PI / 180;
 
@@ -40,12 +41,14 @@ export type Landing = {
  * @param misalignment angle between the board and its travel (switch counts as aligned) or, mid-flip,
  *   its tilt from the surface if that is larger, radians
  */
-export function judgeLanding(impact: number, rolling: number, misalignment: number): Landing {
-  const u = Math.max(0, Math.min(1, (misalignment - LANDING.clean) / (LANDING.loose - LANDING.clean)));
+export function judgeLanding(impact: number, rolling: number, misalignment: number, difficulty: RideDifficulty = 'regular'): Landing {
+  const { angleScale, impactScale } = RIDE_DIFFICULTY[difficulty];
+  const angle = misalignment / angleScale;
+  const u = Math.max(0, Math.min(1, (angle - LANDING.clean) / (LANDING.loose - LANDING.clean)));
   const precision = 1 - u * u * (3 - 2 * u);
-  const limit = LANDING.hardImpact + LANDING.glancing * Math.max(0, rolling) * precision;
-  const grade = impact < LANDING_SPEED || misalignment > LANDING.clean ? null
-    : misalignment <= LANDING.perfect ? "Perfect" : "Clean";
+  const limit = impactScale * (LANDING.hardImpact + LANDING.glancing * Math.max(0, rolling) * precision);
+  const grade = impact < LANDING_SPEED || angle > LANDING.clean ? null
+    : angle <= LANDING.perfect ? "Perfect" : "Clean";
   const boost = grade ? Math.min(LANDING.maxBoost, impact * (grade === "Perfect" ? LANDING.perfectBoost : LANDING.cleanBoost)) : 0;
   return { limit, grade, boost };
 }

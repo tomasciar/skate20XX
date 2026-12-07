@@ -47,11 +47,19 @@ export function createAirRotation() {
 }
 
 const COUNTS=['','Double ','Triple '];
-/** Name the whole-body rotation that was just landed, or null if no full turn was completed. */
-export function describeAirRotation(state: Pick<AirRotationState,'pitch'|'roll'>): string | null {
+export type AirRotationKind = 'Frontflip' | 'Backflip' | 'Barrel Roll' | 'Corkscrew';
+
+export function classifyAirRotation(state: Pick<AirRotationState,'pitch'|'roll'>): { kind: AirRotationKind; name: string } | null {
   const flips=Math.round(Math.abs(state.pitch)/(Math.PI*2)), rolls=Math.round(Math.abs(state.roll)/(Math.PI*2));
   if(!flips && !rolls) return null;
   const count=Math.max(flips,rolls), prefix=COUNTS[count-1] ?? `${count}x `;
-  if(flips && rolls) return `${prefix}Corkscrew`;
-  return prefix+(flips ? (state.pitch>0 ? 'Backflip' : 'Frontflip') : 'Barrel Roll');
+  let kind: AirRotationKind;
+  if (flips && rolls) kind = 'Corkscrew';
+  else if (rolls) kind = 'Barrel Roll';
+  else kind = state.pitch > 0 ? 'Backflip' : 'Frontflip';
+  return { kind, name: prefix + kind };
+}
+
+export function describeAirRotation(state: Pick<AirRotationState,'pitch'|'roll'>): string | null {
+  return classifyAirRotation(state)?.name ?? null;
 }

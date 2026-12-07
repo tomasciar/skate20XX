@@ -15,11 +15,12 @@ import {createCrashPhysics} from './movement/crashPhysics.ts';
 import {createNitro,nitroHeading} from './movement/nitro.ts';
 import {createPumpCycle} from './movement/pump.ts';
 import {createGrindSystem} from './movement/grind.ts';
-import {createAirRotation,describeAirRotation,AIR_YAW_SPEED,AIR_ROTATION_SPEED} from './movement/airRotation.ts';
+import {createAirRotation,classifyAirRotation,AIR_YAW_SPEED,AIR_ROTATION_SPEED} from './movement/airRotation.ts';
 import {coastSpeed,dragSpeed,SPEED} from './movement/speed.ts';
 import {CARVE,carveDrag,carveLean,carveTurnRate} from './movement/carve.ts';
 import {createSlide,SLIDE} from './movement/slide.ts';
 import {judgeLanding,LANDING} from './movement/landing.ts';
+import {RIDE_DIFFICULTY, type RideDifficulty} from '../rideDifficulty.ts';
 import {createRideContact,RIDE_CONTACT} from './movement/rideContact.ts';
 import {clampSensitivity} from './movement/sensitivity.ts';
 import {LANDSCAPE_HALF_WIDTH} from '../world/terrain/landscape.ts';
@@ -33,6 +34,12 @@ import type {BoardStyleId} from '../boards.ts';
 
 // Jump forgiveness is separate from contact: tiny gaps must not fake landings or wheel grip.
 const OLLIE_GRACE=0.1,OLLIE_BUFFER=0.1;
+
+/** Scale motion in the riding plane and preserve the velocity perpendicular to it. */
+function scaleTravel(velocity: THREE.Vector3, normal: THREE.Vector3, ratio: number) {
+  const perpendicular = velocity.dot(normal);
+  return velocity.multiplyScalar(ratio).addScaledVector(normal, perpendicular * (1 - ratio));
+}
 
 export type {BoardPlayer,CrashCause} from './types.ts';
 
@@ -61,6 +68,8 @@ export function createBoardPlayer(
   const renderBodyPosition = new THREE.Vector3();
   const airOffset = new THREE.Vector3(), previousAirOffset = new THREE.Vector3(), renderAirOffset = new THREE.Vector3();
   const velocity = new THREE.Vector3();
+  const worldUp = new THREE.Vector3(0,1,0), slopeGravity = new THREE.Vector3();
+  let previousTravelScale = 1;
   const forward = ramp.forward.clone();
   const courseForward=ramp.forward.clone();
   const quat = new THREE.Quaternion();
@@ -265,7 +274,8 @@ export function createBoardPlayer(
       (grounded || nearGround || ollieGrace > 0);
   }
 
-  function simulate(dt: number, intent: PlayerIntent, tricks: TrickState) {
+  function simulate(dt: number, intent: PlayerIntent, tricks: TrickState, difficulty: RideDifficulty) {
+    tricks.landedRotation = null;
     if (intent.reset) {
       reset(ramp.spawn);
       return;
@@ -283,6 +293,16 @@ export function createBoardPlayer(
     readPose();
     previousPosition.copy(position); previousQuat.copy(quat);
     previousAirOffset.copy(airOffset);
+    const travelScale = RIDE_DIFFICULTY[difficulty].travelScale;
+    if (travelScale !== previousTravelScale) {
+      // Convert the momentum already carried into the new mode once, including when resuming midair.
+      const ratio = travelScale / previousTravelScale;
+      if (grind.state.active) velocity.addScaledVector(grind.tangent, velocity.dot(grind.tangent) * (ratio - 1));
+      else scaleTravel(velocity, rideContact.airborne ? worldUp : surfaceUp, ratio);
+      previousTravelScale = travelScale;
+      speed = velocity.length();
+      body.setLinvel(velocity,true);
+    }
     deckFrame.step(dt,!air.state.engaged && !intent.toggleAirFlip);
     if(originShift.lengthSq()>0 && !rideContact.airborne && leaveGround<=0 && !wasOnKicker)rebaseContactGrace=.025;
     rebaseContactGrace=Math.max(0,rebaseContactGrace-dt);
@@ -295,7 +315,8 @@ export function createBoardPlayer(
         const normal=rideContact.airborne?ramp.surfaceNormal:surfaceUp;
         nitroHeading(forward,courseForward,normal,nitroDirection);
       }
-      velocity.addScaledVector(nitroDirection,nitroSpeed);
+      velocity.addScaledVector(nitroDirection,nitroSpeed * travelScale);
+      if (rideContact.airborne && !grind.state.active) velocity.y += nitroDirection.y * nitroSpeed * (1 - travelScale);
       speed=velocity.length();body.setLinvel(velocity,true);
     }
     const queriesReady=originShift.lengthSq()===0,wasOnWall=wall.state.active;
@@ -314,7 +335,10 @@ export function createBoardPlayer(
     if(!boostSpeed)boostEntered=false;
     air.update(dt,intent.toggleAirFlip ?? false,intent.push,intent.steer,rideContact.airborne && !wall.state.active && !grind.state.active,yaw-courseYaw,flipSensitivity);
     aeroTuck=THREE.MathUtils.damp(aeroTuck,THREE.MathUtils.clamp(intent.crouchHold,0,1),12,dt);
-    pump.update(dt, intent.push > 0, speed, !rideContact.airborne && !wantSlide && !grind.state.active && !slide.state.active && !tricks.ground && !intent.crouch && !intent.wantOllie && !tricks.bail);
+    // Keep the push cutoff, turning response and ollie lift at the equivalent unassisted riding speed.
+    const travelNormal = rideContact.airborne ? worldUp : surfaceUp;
+    const ridingSpeed = travelScale === 1 ? speed : scaleTravel(tmp.copy(velocity), travelNormal, 1 / travelScale).length();
+    pump.update(dt, intent.push > 0, ridingSpeed, !rideContact.airborne && !wantSlide && !grind.state.active && !slide.state.active && !tricks.ground && !intent.crouch && !intent.wantOllie && !tricks.bail);
     ollieCooldown = Math.max(0, ollieCooldown - dt);
     leaveGround = Math.max(0, leaveGround - dt);
     ollieGrace = Math.max(0, ollieGrace - dt);
@@ -332,7 +356,7 @@ export function createBoardPlayer(
     // On the road the trucks turn as weight shifts onto an edge; in the air the rider spins freely.
     const previousYaw=yaw;
     if (slide.state.active) yaw=slideYaw;
-    else yaw = slideYaw - ((!rideContact.airborne || wall.state.active) ? lean * carveTurnRate(speed)*carveSensitivity : steering * AIR_YAW_SPEED*turnSensitivity)*dt;
+    else yaw = slideYaw - ((!rideContact.airborne || wall.state.active) ? lean * carveTurnRate(ridingSpeed)*carveSensitivity : steering * AIR_YAW_SPEED*turnSensitivity)*dt;
     yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
     wall.steer(Math.atan2(Math.sin(yaw-previousYaw),Math.cos(yaw-previousYaw)));
     yawVelocity=rideContact.airborne&&!grind.state.active&&dt>0?Math.atan2(Math.sin(yaw-previousYaw),Math.cos(yaw-previousYaw))/dt:0;
@@ -340,7 +364,7 @@ export function createBoardPlayer(
     const wasGrinding = grind.state.active;
     grindPoint.copy(position).addScaledVector(boardUp, support.heightOffset);
     if (grind.update(dt, grindPoint, velocity, forward, ramp.surfaceNormal, ramp.grindRails,
-      steering, intent.wantOllie, wantSlide, !tricks.active && leaveGround <= 0 && boardUp.dot(ramp.surfaceNormal)>0.8,aeroTuck)) {
+      steering, intent.wantOllie, wantSlide, !tricks.active && leaveGround <= 0 && boardUp.dot(ramp.surfaceNormal)>0.8,aeroTuck,travelScale)) {
       if(!grind.state.active && grind.state.message==='Ollie out')ollieCount++;
       slide.reset();
       air.reset();airOffset.set(0,0,0);
@@ -354,12 +378,16 @@ export function createBoardPlayer(
       if (!grind.state.active) leaveGround = 0.25;
       holdDeck(followSurface ? surfaceUp : ramp.surfaceNormal);
       position.copy(grindPoint).addScaledVector(boardUp, -support.heightOffset);
+      if (grind.state.active && travelScale !== 1) {
+        const alongGravity = grind.tangent.dot(world.gravity);
+        velocity.addScaledVector(grind.tangent, (travelScale - 1) * alongGravity * dt);
+      }
       body.setTranslation(position, true); body.setLinvel(velocity, true);
       return;
     }
 
     if(air.state.engaged)holdDeck();
-    if((air.state.engaged || (rideContact.airborne && boardUp.dot(ramp.surfaceNormal)<.65)) && !wall.state.active && !wall.state.floorExit && crashDetection.invertedLanding(quat,boardUp)) { startCrash(tricks,velocity,'inverted');return; }
+    if((air.state.engaged || (rideContact.airborne && boardUp.dot(ramp.surfaceNormal)<.65)) && !wall.state.active && !wall.state.floorExit && crashDetection.invertedLanding(quat,boardUp,difficulty)) { startCrash(tricks,velocity,'inverted');return; }
 
     const {wheelsDown,wallWheels,nearbyWheels,rollingWheels,normal:contactN,nearbyNormal,rollingNormal}=suspension.sample(dt,queriesReady?leaveGround:Math.max(leaveGround,dt),slide.state.amount,wall.state.active?wall.state.normal:undefined);
     if(queriesReady)wall.pull(dt,wallWheels);
@@ -382,8 +410,9 @@ export function createBoardPlayer(
       let misalignment=rolling>1 && landingHeading.lengthSq()>1e-6
         ? Math.acos(Math.min(1,Math.abs(tmp.dot(landingHeading))/(rolling*landingHeading.length()))) : 0;
       if(air.state.engaged)misalignment=Math.max(misalignment,Math.acos(THREE.MathUtils.clamp(boardUp.dot(contactN),-1,1)));
-      const landing=judgeLanding(impact,rolling,misalignment);
-      if (impact > (landingFromStart ? ramp.startPlatform!.landingSpeed : landing.limit)) {
+      const landing=judgeLanding(impact,rolling,misalignment,difficulty);
+      const impactLimit = landingFromStart ? ramp.startPlatform!.landingSpeed * RIDE_DIFFICULTY[difficulty].impactScale : landing.limit;
+      if (impact > impactLimit) {
         startCrash(tricks, velocity, 'hardLanding'); return;
       }
       landingBoost=landed?landing.boost:0;
@@ -413,8 +442,13 @@ export function createBoardPlayer(
       if(air.state.engaged) {
         courseRight.crossVectors(ramp.forward,ramp.surfaceNormal);
         yaw=Math.atan2(-forward.dot(courseRight),forward.dot(ramp.forward));
-        const landedFlip=describeAirRotation(air.state);
-        if(landedFlip) { tricks.lastLanded=landedFlip;tricks.message=tricks.landing ? `${landedFlip} · ${tricks.landing}` : landedFlip;tricks.messageAge=0; }
+        const rotation = classifyAirRotation(air.state);
+        if (rotation) {
+          tricks.landedRotation = rotation.kind;
+          tricks.lastLanded = rotation.name;
+          tricks.message = tricks.landing ? `${rotation.name} · ${tricks.landing}` : rotation.name;
+          tricks.messageAge = 0;
+        }
         air.reset();airOffset.set(0,0,0);
       }
       if(!wall.state.active)followNormal(contactN.lengthSq()>.5?contactN:ramp.surfaceNormal,dt);
@@ -443,7 +477,8 @@ export function createBoardPlayer(
         const current = body.linvel();
         const vel = groundVelocity.set(current.x, current.y, current.z);
         const normalSpeed = vel.dot(n);
-        vel.addScaledVector(n, -normalSpeed);
+        // Resolve propulsion, drag and boost targets at full pace, then convert the rolling component back.
+        vel.addScaledVector(n, -normalSpeed).multiplyScalar(1 / travelScale);
         // A 180 changes stance, not momentum: land switch and keep rolling downhill.
         rollingDirection.copy(travel).multiplyScalar(vel.dot(travel) < -0.1 ? -1 : 1);
 
@@ -482,7 +517,12 @@ export function createBoardPlayer(
           }
         }
         landingBoost = 0;
-        vel.addScaledVector(n, normalSpeed);
+        vel.multiplyScalar(travelScale).addScaledVector(n, normalSpeed);
+        if (travelScale !== 1 && !wall.state.active) {
+          // The wheels absorb part of the downhill acceleration. The world still applies full gravity.
+          slopeGravity.copy(world.gravity).projectOnPlane(n);
+          vel.addScaledVector(slopeGravity, (travelScale - 1) * dt);
+        }
         body.setLinvel({ x: vel.x, y: vel.y, z: vel.z }, true);
         velocity.copy(vel);
 
@@ -502,7 +542,7 @@ export function createBoardPlayer(
       followSurface = wall.state.active || wall.state.floorExit || !rideContact.airborne;
       if(followSurface && nearRoad && rollingNormal.lengthSq()>.5 && !wall.state.active && !wall.state.floorExit)followNormal(rollingNormal,dt);
       // Air resistance acts on the ballistic motion too; the world still applies gravity once.
-      const airSpeed=velocity.length();
+      const airSpeed=travelScale === 1 ? velocity.length() : scaleTravel(tmp.copy(velocity), worldUp, 1 / travelScale).length();
       if(airSpeed>0) {
         velocity.multiplyScalar(dragSpeed(airSpeed,dt,aeroTuck)/airSpeed);
         body.setLinvel(velocity,true);
@@ -515,11 +555,11 @@ export function createBoardPlayer(
     }
     if (pendingOllie > 0 && canOllie()) {
       ollieCount++;
-      const hop = 4.4 + pendingOlliePower * 2.2 + Math.min(speed, 40) * 0.13;
+      const hop = 4.4 + pendingOlliePower * 2.2 + Math.min(ridingSpeed, 40) * 0.13;
       const lin = body.linvel();
       velocity.set(lin.x,lin.y,lin.z).addScaledVector(ollieNormal,hop);
       body.setLinvel(velocity,true);
-      leaveGround = 0.28 + Math.min(speed, 40) * 0.006;
+      leaveGround = 0.28 + Math.min(ridingSpeed, 40) * 0.006;
       ollieCooldown = 0.3;
       ollieGrace = pendingOllie = 0;
       nearGround = grounded = followSurface = false;
@@ -593,12 +633,12 @@ export function createBoardPlayer(
   let crouchHolder = 0;
   let liveTricks: TrickState | null = null;
 
-  function update(dt: number, intent: PlayerIntent, tricks: TrickState) {
+  function update(dt: number, intent: PlayerIntent, tricks: TrickState, difficulty: RideDifficulty = 'regular') {
     poseDt = dt;
     posePush = intent.push;
     crouchHolder = intent.crouchHold;
     liveTricks = tricks;
-    simulate(dt, intent, tricks);
+    simulate(dt, intent, tricks, difficulty);
     const v = body.linvel(); impactVelocity.set(v.x,v.y,v.z);
   }
 

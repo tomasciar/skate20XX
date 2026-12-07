@@ -5,6 +5,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { createBoardPlayer } from '../src/player/board.ts';
 import { createTrickSystem } from '../src/player/tricks/tricks.ts';
 import { judgeLanding, LANDING } from '../src/player/movement/landing.ts';
+import type { RideDifficulty } from '../src/rideDifficulty.ts';
 import {AIR_YAW_SPEED} from '../src/player/movement/airRotation.ts';
 import type { PlayerIntent } from '../src/player/controller.ts';
 import type { RampWorld } from '../src/world/ramp.ts';
@@ -35,7 +36,7 @@ test('landings are graded by alignment and only real touchdowns earn a boost',()
   assert.equal(judgeLanding(100,300,0).boost,LANDING.maxBoost);
 });
 
-async function drop(forwardSpeed:number,impact:number,yawDegrees=0) {
+async function drop(forwardSpeed:number,impact:number,yawDegrees=0,difficulty:RideDifficulty='regular') {
   await RAPIER.init();
   const world=new RAPIER.World({x:0,y:-18,z:0});world.timestep=dt;
   const ground=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-0.1,0));
@@ -47,7 +48,7 @@ async function drop(forwardSpeed:number,impact:number,yawDegrees=0) {
   const player=createBoardPlayer(new THREE.Scene(),world,ramp),tricks=createTrickSystem();
   const messages=new Set<string>();
   const tick=(intent:PlayerIntent=idle)=>{
-    player.update(dt,intent,tricks.state);if(tricks.state.bail)tricks.clearBail();
+    player.update(dt,intent,tricks.state,difficulty);if(tricks.state.bail)tricks.clearBail();
     if(!player.crashed)tricks.update(dt,player.grounded,1,player.speed);
     if(tricks.state.message)messages.add(tricks.state.message);
     world.step();player.sync(false);
@@ -63,6 +64,14 @@ async function drop(forwardSpeed:number,impact:number,yawDegrees=0) {
   const result={crashed:player.crashed,cause:player.crashed?player.crashCause:null,grounded:player.grounded,landedSpeed,messages};
   world.free();return result;
 }
+
+test('easy landings forgive heavier and less aligned touchdowns',async()=>{
+  assert.equal(judgeLanding(10,30,24*deg,'easy').grade,'Clean');
+  assert.equal(judgeLanding(10,30,24*deg,'regular').grade,null);
+  assert.equal((await drop(30,30,50,'regular')).cause,'hardLanding');
+  assert.equal((await drop(30,30,50,'easy')).crashed,false);
+  assert.equal((await drop(30,55,50,'easy')).cause,'hardLanding');
+});
 
 test('fast, straight landings ride away from touchdowns that are fatal at low speed',async()=>{
   for(const speed of [10,30])assert.equal((await drop(speed,30)).cause,'hardLanding');

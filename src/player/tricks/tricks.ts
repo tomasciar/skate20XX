@@ -1,6 +1,8 @@
 import { classifyGrab, GRABS } from "./grabs.ts";
 import type { GrabDef, GrabFacing } from "./grabs.ts";
 import type { LandingGrade } from "../movement/landing.ts";
+import type { AirRotationKind } from '../movement/airRotation.ts';
+import { RIDE_DIFFICULTY, type RideDifficulty } from '../../rideDifficulty.ts';
 export type TrickId =
   | "kickflip"
   | "heelflip"
@@ -36,8 +38,6 @@ const REPLACE_WINDOW = 0.06;
 const FOOT_CLEAR = 0.63;
 /** Shortest time the feet take to come back down for the catch. */
 const MIN_CATCH = 0.16;
-/** Fraction of a rotation that may be missing (or overshot) on touchdown. */
-const LAND_TOLERANCE = 0.0785;
 const COUNTS = ["", "Double ", "Triple ", "Quadruple "];
 
 export function trickName(trick: TrickDef, spins: number) {
@@ -69,6 +69,8 @@ export type TrickState = {
   started: number;
   /** Set by the player on the tick of a graded touchdown; consumed by the next update. */
   landing?: LandingGrade | null;
+  /** Whole-rider rotation recognized on this physics tick's touchdown. */
+  landedRotation?: AirRotationKind | null;
   boardSpin: { x: number; y: number; z: number };
   /** The last cleanly landed combo as data; `landings` counts them so a reader can tell a new one. */
   landed?: { id: TrickId; spins: number }[];
@@ -208,7 +210,7 @@ export function createTrickSystem() {
     state.groundTime=state.groundMeters=0;
   }
 
-  function update(dt: number, grounded: boolean, _uprightDot: number, speed: number) {
+  function update(dt: number, grounded: boolean, _uprightDot: number, speed: number, difficulty: RideDifficulty = 'regular') {
     if (state.ground) {
       if (!grounded || state.bail) clearGround();
       else {
@@ -267,7 +269,7 @@ export function createTrickSystem() {
     // Landing resolution
     if (grounded && (state.active || state.combo.length)) {
       const done = Math.round(turns);
-      if (state.active && (done < 1 || Math.abs(turns - done) > LAND_TOLERANCE)) {
+      if (state.active && (done < 1 || Math.abs(turns - done) > RIDE_DIFFICULTY[difficulty].trickCatchTurns)) {
         state.bail = true;
         state.message = "Bail!";
         state.messageAge = 0;
@@ -294,7 +296,7 @@ export function createTrickSystem() {
     grabDX=grabDY=0;grabPress=undefined;
     state.grab = null; state.grabTime = 0;
     endTrick(); state.bail = false;
-    state.combo.length = 0; queued = null; state.landing = null;
+    state.combo.length = 0; queued = null; state.landing = state.landedRotation = null;
     state.message = state.lastLanded = null; state.messageAge = 0;
   }
   return { state, setGrab, setGround, tryFlick, holdFlick, update, clearBail, reset };

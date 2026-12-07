@@ -1,9 +1,13 @@
+import type { RideMode } from '../mode.ts';
+import type { TutorialTrack } from './tutorial.ts';
+
 /** Keep setup and its subpages out of the riding input path. Only an explicit drop-in starts the clock. */
 export function createSessionMenu(start: () => void, pause: () => void) {
   const overlay = document.getElementById('overlay')!;
   const hud = document.getElementById('hud')!;
   const canvas = document.getElementById('game')!;
   const setup = document.getElementById('setup-screen')!;
+  const finish = document.getElementById('tutorial-finish')!;
   const startButton = document.getElementById('start-ride') as HTMLButtonElement;
   const startLabel = document.getElementById('start-label')!;
   const loadout = document.getElementById('loadout') as HTMLFieldSetElement;
@@ -44,6 +48,7 @@ export function createSessionMenu(start: () => void, pause: () => void) {
   window.addEventListener('keydown', event => {
     if (!overlay.hidden) delete loadout.dataset.pointerFocus;
     if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!overlay.hidden && page === finish) return;
     if (event.code === 'Escape') {
       if (overlay.hidden) pause();
       else if (page !== setup) back();
@@ -62,14 +67,33 @@ export function createSessionMenu(start: () => void, pause: () => void) {
     get showsSetup() { return !overlay.hidden && page === setup; },
     ready() {
       loadout.disabled = preferences.disabled = startButton.disabled = false;
+      (document.getElementById('start-tutorial') as HTMLButtonElement).disabled = false;
+      (document.getElementById('start-extended') as HTMLButtonElement).disabled = false;
       startLabel.textContent = 'Drop in';
     },
     ride() {
       started = true;
+      if (page === finish) {
+        finish.hidden = true;
+        setup.hidden = false;
+        page = setup;
+      }
       overlay.hidden = true;
       hud.hidden = false;
       canvas.inert = false;
       canvas.focus({preventScroll:true});
+    },
+    finishTutorial(track: TutorialTrack, mode: RideMode) {
+      page.hidden = true;
+      page = finish;
+      finish.hidden = false;
+      overlay.scrollTop = 0;
+      const extended = track === 'extended';
+      document.getElementById('finish-note')!.textContent = extended ? 'Congrats on finishing the extended tutorial!' : 'Congrats on finishing the tutorial!';
+      document.getElementById('finish-extended-label')!.textContent = extended ? 'Replay the extended tutorial' : 'Try the extended tutorial';
+      const heading = document.getElementById('finish-title')!;
+      heading.textContent = mode === 'snowboard' ? 'Are you ready to ride for real?' : 'Are you ready to skate for real?';
+      heading.focus({preventScroll:true});
     },
     pause() {
       canvas.inert = true;

@@ -29,6 +29,9 @@ import {createBoardControls} from './ui/boards';
 import {createCharacterControls} from './ui/characters';
 import {captureCoursePrint, createRiderPortrait} from './ui/riderPortrait';
 import {createSessionMenu} from './ui/sessionMenu';
+import {createTutorial} from './ui/tutorial';
+import {createTutorialView} from './ui/tutorialView';
+import {loadRideDifficulty} from './rideDifficulty';
 import {hasHeldWeapons} from './player/characters/catalog';
 import {createWeaponControls} from './ui/weapons';
 import {createSensitivityControls} from './ui/sensitivity';
@@ -88,6 +91,12 @@ async function main() {
   const character=loadCharacter(undefined,gameEdition.rider),boardStyle=loadBoardStyle(undefined,gameEdition.board);
   await preloadCharacterFace(character);
   const player = createBoardPlayer(scene, world, ramp,mode,character,boardStyle);
+  const tutorial = createTutorial(loadRideDifficulty());
+  const renderTutorial = createTutorialView(tutorial, track => {
+    tutorial.start(player, tricks.state, track);
+    renderTutorial();
+    startSession();
+  }, startSession);
   const firstPersonCamera=createFirstPersonCamera(camera,player.mesh);
   let firstPerson=false;
   const courseDirection=ramp.forward.clone();
@@ -308,7 +317,10 @@ async function main() {
       return;
     }
 
-    acc += raw;
+    const waitingForTutorial = tutorial.waiting(input.state.push, input.state.reset);
+    if (waitingForTutorial) input.clear();
+    const rideDt = waitingForTutorial ? 0 : raw;
+    acc += rideDt;
     while (acc >= fixedDt) {
       ramp.stepProps?.(fixedDt);
       const intent = controller.update(input.state, fixedDt, player.airborne && !player.grind.active && !player.crashed,
@@ -326,12 +338,12 @@ async function main() {
       tricks.holdFlick(intent.flickHoldDX ?? 0, intent.flickHoldDY ?? 0);
 
       if (intent.reset) { tricks.reset(); controller.reset(); }
-      player.update(fixedDt, intent, tricks.state);
+      player.update(fixedDt, intent, tricks.state, tutorial.difficulty);
       input.consume();
       if (tricks.state.bail) tricks.clearBail();
 
       const landingGrade=tricks.state.landing ?? null;
-      if (!player.crashed) tricks.update(fixedDt, !player.airborne || player.grind.active, player.uprightDot, player.speed);
+      if (!player.crashed) tricks.update(fixedDt, !player.airborne || player.grind.active, player.uprightDot, player.speed, tutorial.difficulty);
 
       world.step();
       player.sync(false);
@@ -340,6 +352,7 @@ async function main() {
         chase.snap(player.position,ramp.directionAt?.(player.position,courseDirection));
       }
       audio.step(fixedDt, audioState());
+      if (tutorial.index >= 0) tutorial.step(fixedDt, player, intent, tricks.state);
       if (scoreResetCount !== player.resetCount) { newScoreRun(); hud.newRun(); scoreResetCount = player.resetCount; }
       const distance = ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward));
       score.step(tricks.state,{
@@ -349,6 +362,12 @@ async function main() {
       chase.shift(player.originShift);
       particles.shift(player.originShift);
       acc -= fixedDt;
+      if (tutorial.complete) {
+        renderTutorial();
+        pause();
+        menu.finishTutorial(tutorial.track, mode);
+        return;
+      }
     }
 
     if (alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.surfaceNormal) < -55 && !player.crashed) {
@@ -359,15 +378,16 @@ async function main() {
       chase.snap(player.position,ramp.directionAt?.(player.position,courseDirection));
     }
 
-    player.render(acc / fixedDt, raw);
+    renderTutorial();
+    player.render(acc / fixedDt, rideDt);
     audio.mix(audioState(),mode);
     ramp.directionAt?.(player.renderPosition,courseDirection);
-    nitroEffects.update(raw,player.nitro,player.renderPosition,player.velocity,ramp.surfaceNormal,player.forward,courseDirection,player.crashed);
-    updateCamera(raw);
+    nitroEffects.update(rideDt,player.nitro,player.renderPosition,player.velocity,ramp.surfaceNormal,player.forward,courseDirection,player.crashed);
+    updateCamera(rideDt);
     sunRig.update(player.renderPosition);
-    sky.update(raw);
-    emitEffects(raw);
-    particles.update(raw, renderer.domElement.height, camera.fov);
+    sky.update(rideDt);
+    emitEffects(rideDt);
+    particles.update(rideDt, renderer.domElement.height, camera.fov);
     hudElapsed += raw;
     if (hudElapsed >= 0.1) {
       hud.update(player.velocity, tricks.state, ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward)), player.grind, player.aerial,player.nitro);

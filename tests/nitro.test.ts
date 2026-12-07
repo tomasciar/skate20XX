@@ -13,6 +13,7 @@ import {GRIND_HEIGHT} from '../src/player/dimensions.ts';
 import {createParticles} from '../src/render/particles.ts';
 import {createNitroEffects} from '../src/render/nitroEffects.ts';
 import {boostColors} from '../src/gameColors.ts';
+import type {RideDifficulty} from '../src/rideDifficulty.ts';
 
 const dt=1/120,idle:PlayerIntent={grabModifier:false,grabDX:0,grabDY:0,push:0,steer:0,crouch:false,crouchHold:0,wantOllie:false,olliePower:0,reset:false,flickDX:0,flickDY:0,flickReady:false};
 
@@ -61,7 +62,7 @@ async function fixture(mode:'skate'|'snowboard',air=false) {
   const floor=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.1,0));world.createCollider(RAPIER.ColliderDesc.cuboid(100,.1,1000),floor);
   const anchor=new THREE.Vector3(),ramp:RampWorld={mesh:new THREE.Group(),spawn:new THREE.Vector3(0,.02,0),anchor,surfaceOrigin:anchor,surfaceNormal:new THREE.Vector3(0,1,0),forward:new THREE.Vector3(0,0,-1),distance:0,endZ:-99999,grindRails:[],scroll:()=>new THREE.Vector3(),reset:()=>{},prepareNextChunk:()=>true,flushDeferredDestroy:()=>{}};
   const player=createBoardPlayer(new THREE.Scene(),world,ramp,mode),tricks=createTrickSystem();
-  function tick(intent=idle){player.update(dt,intent,tricks.state);world.step();player.sync(false);}
+  function tick(intent=idle,difficulty:RideDifficulty='regular'){player.update(dt,intent,tricks.state,difficulty);world.step();player.sync(false);}
   for(let i=0;i<60;i++)tick();if(air)player.body.setTranslation({x:0,y:60,z:0},true);
   player.body.setLinvel({x:0,y:air?-2:0,z:-20},true);
   return {world,player,tricks,tick,ramp};
@@ -93,6 +94,22 @@ test('airborne nitro stays downhill during flips and preserves the gravity traje
   } finally {boosted.world.free();control.world.free();}
 });
 
+test('switching pace in flight changes forward momentum once and keeps gravity and nitro on the same clock', async () => {
+  const regular = await fixture('skate',true), easy = await fixture('skate',true);
+  try {
+    for (let i=0; i<120; i++) {
+      const intent = {...idle, wantNitro: i===0};
+      regular.tick(intent);
+      easy.tick(intent, i<90 ? 'easy' : 'regular');
+      const ratio = i<90 ? 0.6 : 1;
+      assert.ok(Math.abs(easy.player.velocity.z - regular.player.velocity.z * ratio) < 0.01);
+      assert.ok(Math.abs(easy.player.position.y - regular.player.position.y) < 0.001);
+      assert.equal(easy.player.nitro.remaining, regular.player.nitro.remaining);
+      assert.equal(easy.player.nitro.cooldown, regular.player.nitro.cooldown);
+    }
+  } finally { regular.world.free(); easy.world.free(); }
+});
+
 test('nitro accelerates along an active grind rather than pulling the rider off the rail',async()=>{
   const boosted=await fixture('skate'),control=await fixture('skate');
   try {
@@ -107,6 +124,27 @@ test('nitro accelerates along an active grind rather than pulling the rider off 
     assert.ok(boosted.player.velocity.z<control.player.velocity.z-3);
     assert.ok(Math.abs(boosted.player.velocity.x)<.01);
   } finally {boosted.world.free();control.world.free();}
+});
+
+test('a speed pad and a downhill grind carry the selected riding speed', async () => {
+  const regular = await fixture('skate'), easy = await fixture('skate');
+  try {
+    for (const [run, difficulty] of [[regular,'regular'],[easy,'easy']] as const) {
+      run.ramp.boostAt = () => 50;
+      run.tick(idle,difficulty);
+      assert.ok(Math.abs(-run.player.velocity.z - (difficulty === 'easy' ? 30 : 50)) < 0.1);
+      run.ramp.boostAt = () => 0;
+      run.ramp.grindRails.push({id:'sloped-rail',start:new THREE.Vector3(0,14,0),end:new THREE.Vector3(0,4,-110),normal:new THREE.Vector3(0,11,-1).normalize()});
+      run.player.body.setTranslation({x:0,y:14-3/11+GRIND_HEIGHT+0.02,z:-3},true);
+      const forward = run.player.velocity.z;
+      run.player.body.setLinvel({x:0,y:forward/11-0.1,z:forward},true);
+      for (let i=0; i<120; i++) {
+        run.tick(idle,difficulty);
+        assert.ok(run.player.grind.active, `${difficulty} should stay on the rail at tick ${i}`);
+      }
+    }
+    assert.ok(Math.abs(easy.player.grind.meters / regular.player.grind.meters - 0.6) < 0.01);
+  } finally { regular.world.free(); easy.world.free(); }
 });
 
 test('airborne nitro uses the downhill tail when the nose faces uphill, even at zero travel speed',async()=>{

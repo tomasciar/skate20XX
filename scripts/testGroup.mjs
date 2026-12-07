@@ -7,7 +7,7 @@ const groups={
   movement:['airRotation','carve','flipLean','grabs','grind','groundTricks','landing','multiTricks','nitro','ollie','pump','ragdoll','respawn','rideContact','sensitivity','slide','speed','surfaceRiding'],
   characters:['edition','airPose','boards','characterLoading','characterRegistry','characters','cruisePose','pose','riderPortrait','trickFeet','weaponVisibility'],
   world:['biomeExpansion','branchPlay','branchRoads','city','course','districts','environment','environments','exploration','foundryQuarter','looseProps','places','rampShapes','ridingStructures','startPlatform','streaming','terrainAdventure','variety','worldExpansion'],
-  ui:['audio','camera','hudOptions','mode','modeControls','renderQuality','score','sessionMenu'],
+  ui:['audio','camera','hudOptions','mode','modeControls','renderQuality','score','sessionMenu','tutorial'],
   game:['game'],
 };
 const group=process.argv[2],names=groups[group];

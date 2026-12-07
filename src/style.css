@@ -111,6 +111,18 @@ h2 { font: 750 italic clamp(2.15rem, 4vw, 3.55rem)/.98 var(--display); letter-sp
 .start :last-child { font: 900 1.45rem/1 var(--body); }
 .start:disabled { opacity: .65; }
 .start:active:enabled { transform: translate(2px,2px); box-shadow: 1px 1px var(--ink); }
+.tutorial-entry {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .7rem;
+  margin-top: .7rem; padding: .15rem 0 .35rem; border-bottom: 1px dashed var(--paper-line);
+}
+.tutorial-entry span { font: 850 italic .98rem/1.2 var(--body); }
+.paused-lesson { width: 100%; }
+#paused-cue { margin-top: .2rem; font: 600 .84rem/1.4 var(--body); }
+.tutorial-entry button {
+  padding: .35rem 0; border: 0; background: transparent; color: var(--ink);
+  font: 700 .78rem/1.25 var(--mono); text-decoration: underline; text-underline-offset: .2em;
+}
+.tutorial-entry button:hover:enabled { text-decoration-thickness: 2px; }
 .menu-links { display: flex; align-items: center; gap: 1.35rem; margin-top: .75rem; }
 .menu-links button, .back { display: inline-flex; align-items: center; gap: .45rem; border: 0; background: transparent; color: var(--ink); padding: .45rem 0; min-height: 2rem; font: 700 .76rem/1.2 var(--mono); }
 .menu-links i { position: relative; display: inline-block; width: 17px; height: 12px; flex: none; }
@@ -126,6 +138,22 @@ h2 { font: 750 italic clamp(2.15rem, 4vw, 3.55rem)/.98 var(--display); letter-sp
 }
 
 .paper-screen { padding: clamp(1.3rem, 3.5vw, 2.7rem); box-shadow: 7px 9px 0 #090a09aa; }
+.finish-sheet { max-width: 44rem; margin-inline: auto; border-top: .45rem solid var(--accent); }
+.menu-shell:has(#tutorial-finish:not([hidden])) { max-width: 44rem; }
+#finish-note { display: inline-block; padding: .25rem .55rem; background: var(--ink); color: var(--paper); font: 700 .8rem/1.4 var(--mono); transform: rotate(-1.5deg); }
+#finish-title { max-width: 16ch; margin: .85rem 0 1.25rem; outline: none; }
+.finish-choices { border-top: 3px solid var(--ink); }
+.finish-choices button {
+  display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; width: 100%; min-height: 3.5rem;
+  border: 0; border-bottom: 1px solid var(--paper-line); border-radius: 0; background: transparent;
+  color: var(--ink); padding: .75rem .6rem; text-align: left;
+}
+.finish-choices strong { font: 800 italic 1.12rem/1.1 var(--display); }
+.finish-choices small, #easy-description { font: 500 .83rem/1.3 var(--body); }
+.finish-choices button::after { content: "➜"; grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.finish-choices button:is(:hover,:focus-visible) { background: var(--accent); }
+#easy-description { margin: .25rem 0 .55rem; color: #514d45; }
+#easy-pace { width: fit-content; margin-top: .2rem; padding: .2rem .42rem; background: var(--ink); color: var(--paper); font: 700 .64rem/1.2 var(--mono); text-transform: uppercase; }
 .screen-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 3px solid var(--ink); }
 .screen-heading h2:focus { outline: none; }
 .back { padding: .5rem .7rem; border: 1.5px solid var(--ink); flex: none; }
@@ -168,7 +196,25 @@ kbd { display: inline-block; border: 1px solid currentColor; border-bottom-width
 #pause-ride { display: flex; align-items: center; gap: .45rem; padding: .5rem .6rem; border: 1px solid #f3eddcaa; background: #1a1a18e8; font: 700 .72rem/1 var(--mono); pointer-events: auto; }
 #pause-ride kbd { font-size: .58rem; }
 .pause-glyph { width: 8px; height: 10px; border-width: 0 3px; border-style: solid; }
-.telemetry { position: absolute; bottom: max(1.2rem,env(safe-area-inset-bottom)); }
+.ride-footer {
+  position: absolute; bottom: max(1.2rem,env(safe-area-inset-bottom));
+  left: max(1.15rem,env(safe-area-inset-left)); right: max(1.15rem,env(safe-area-inset-right));
+  display: flex; align-items: flex-end; justify-content: space-between; gap: .6rem;
+}
+#tutorial-card {
+  flex: 0 1 18.5rem; padding: .7rem .9rem .62rem; border-left: .26rem solid var(--accent);
+  background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
+}
+#tutorial-progress {
+  display: table; padding: .18rem .4rem; transform: rotate(-2deg); background: var(--ink); color: var(--paper);
+  font: 700 .67rem/1.1 var(--mono); letter-spacing: .055em; text-transform: uppercase;
+}
+#tutorial-card h2 { margin: .42rem 0 .26rem; font-size: clamp(1.1rem, 2vw, 1.45rem); }
+#tutorial-cue { font: 600 .87rem/1.45 var(--body); }
+#tutorial-cue kbd { padding: .06em .31em; background: var(--accent); color: var(--ink); white-space: nowrap; }
+#tutorial-card small { display: block; margin-top: .45rem; color: #514d45; font: .67rem/1.2 var(--mono); }
+#tutorial-card small kbd { padding: .02rem .21rem; font-size: inherit; }
+#hud:has(#tutorial-card:not([hidden])) #air-mode { display: none; }
 .telemetry .speed { display: inline-block; }
 .distance { display: inline-block; vertical-align: bottom; }
 #nitro { display: table; margin-top: .22rem; padding: .39em .65em; color: var(--ink); background: var(--boost); font: 750 .66rem/1 var(--mono); text-transform: uppercase; }
@@ -221,6 +267,14 @@ html[data-hud-controls="off"] #air-mode, html[data-hud-tricks="off"] :is(.trick,
   .paper-screen { padding: 1.25rem; }
   .cover, .setup-sheet { box-shadow: none; }
 }
+@media (max-width: 510px) {
+  .ride-footer { flex-direction: column; align-items: stretch; }
+  #tutorial-card { flex: none; padding: .48rem .7rem; }
+  #tutorial-card h2 { display: inline; margin-left: .4rem; }
+  #tutorial-progress { display: inline-block; vertical-align: .12em; }
+  #tutorial-cue { margin-top: .3rem; }
+  #tutorial-card small { margin-top: .2rem; }
+}
 @media (max-width: 639px) and (max-height: 610px) {
   #overlay { padding-top: .65rem; }
   .wordmark { font-size: 2.25rem; }
@@ -238,6 +292,9 @@ html[data-hud-controls="off"] #air-mode, html[data-hud-tricks="off"] :is(.trick,
   .choice select { padding-block: .43rem; }
   .session-actions { padding-top: .65rem; }
   .start { min-height: 2.7rem; font-size: 1.45rem; }
+  .finish-sheet { padding-block: .8rem; }
+  #finish-title { max-width: none; font-size: 2rem; margin: .55rem 0 .7rem; }
+  .finish-choices button { min-height: 2.85rem; padding-block: .5rem; }
 }
 @media (prefers-reduced-motion:no-preference) { .start, .menu-links button { transition: filter .12s, transform .12s; } }
 .load-error { margin: auto; max-width: 30rem; padding: 1.5rem; background: var(--paper); color: var(--ink); font-weight: 650; line-height: 1.45; }
