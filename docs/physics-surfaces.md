@@ -80,9 +80,8 @@ height as 1.75 metres: one world unit is about 1.362 metres. This fixed referenc
 does not change with rider choice, animation or equipment.
 
 The physics engine, planners, authoring dimensions and streaming distances remain
-in world units. Their velocities are world units per second. HUD distance, MPH,
-grind/manual distance and distance-based scoring use `metres()`/`mph()` at their
-boundaries. Use `speedFromMph()` for rules specified in real MPH, such as the
+in world units. Their velocities are world units per second. HUD distance, grind/manual distance and distance-based scoring use
+`metres()` at their boundaries. Use `speedFromMph()` for rules specified in real MPH, such as the
 20-mph new-push cutoff and the wall-catch threshold. Do not multiply a world
 velocity directly by a metres-per-second conversion constant.
 
@@ -93,6 +92,7 @@ shared conversions; never rescale the entire world when changing the readout.
 Planner distances in environment examples refer to source world coordinates;
 the HUD displays their calibrated metre equivalents.
 
-Displayed run distance remains forward progress down the course, rather than an
-odometer including every carve and jump. MPH uses the full 3D velocity. Both
-use the same fixed length calibration.
+Displayed run distance measures forward progress along the course. The HUD
+speedometer uses `ridingMph(velocity)`, which takes horizontal ground speed
+and displays one fifth of its calibrated MPH. Carves and switch riding count
+in either direction. Vertical speed during an ollie or a drop contributes zero.

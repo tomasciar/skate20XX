@@ -10,7 +10,8 @@ import {characterProportions} from '../src/player/characters/catalog.ts';
 import {BOARD,RIDER} from '../src/player/dimensions.ts';
 import {createDeckFrame,LAUNCH_RECOVERY} from '../src/player/movement/deckFrame.ts';
 import {makeCurbCollision} from '../src/world/physics/curbSurface.ts';
-import {metres,mph,speedFromMph,REFERENCE_RIDER_HEIGHT_UNITS} from '../src/units.ts';
+import {metres,mph,ridingMph,speedFromMph,REFERENCE_RIDER_HEIGHT_UNITS} from '../src/units.ts';
+
 import type {PlayerIntent} from '../src/player/controller.ts';
 import type {RampWorld} from '../src/world/ramp.ts';
 
@@ -29,6 +30,18 @@ async function fixture(speed=25,headOn=false,gap=false,mode:'skate'|'snowboard'=
   player.body.setTranslation({x:fromGround?-.15:0,y:fromGround?.22:4,z:-.5},true);player.body.setLinvel({x:headOn?speed:fromGround?1.3:.8,y:0,z:headOn?0:-speed},true);
   return {world,player,tick};
 }
+
+test('the speedometer shows ground travel at riding pace through turns, drops and switch riding',()=>{
+  const v=new THREE.Vector3(0,18,0);
+  assert.equal(ridingMph(v),0);
+  v.set(3,0,-4).normalize().multiplyScalar(speedFromMph(50));
+  for(const vertical of [0,12,-25]) {
+    v.y=vertical;
+    assert.equal(Math.round(ridingMph(v)),10);
+    assert.equal(Math.round(ridingMph(v.clone().negate())),10);
+  }
+  assert.equal(Math.round(ridingMph(v.set(0,0,speedFromMph(200)))),40);
+});
 
 test('world measurements use the 1.75 m default rider reference',()=>{
   const head=headGeometry('boy');head.computeBoundingBox();

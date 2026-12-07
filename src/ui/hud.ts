@@ -1,5 +1,5 @@
 import type {NitroState} from '../player/movement/nitro.ts';
-import {metres,mph} from '../units.ts';
+import {metres,ridingMph} from '../units.ts';
 import type { GrindState } from "../player/movement/grind";
 import type { TrickState } from "../player/tricks/tricks";
 import type { AirRotationState } from "../player/movement/airRotation";
@@ -19,9 +19,8 @@ export function createHud() {
   /** A new run may show the flip-mode hint again. */
   function newRun() { flipHints=0;flipHintAir=wasEngaged=false;airMode.hidden=true; }
 
-  function update(speed: number, tricks: TrickState, distance = 0, grind?: GrindState, aerial?: AirRotationState,nitro?:Readonly<NitroState>) {
-    // Simulation distances use the fixed default-rider calibration.
-    speedEl.textContent = String(Math.round(mph(speed)));
+  function update(velocity: {x:number; z:number}, tricks: TrickState, distance = 0, grind?: GrindState, aerial?: AirRotationState,nitro?:Readonly<NitroState>) {
+    speedEl.textContent = String(Math.round(ridingMph(velocity)));
     distanceEl.textContent = String(Math.round(metres(distance)));
     if(nitroEl && nitro) {
       nitroEl.textContent=nitro.active?`NITRO · ${nitro.remaining.toFixed(1)}s`:nitro.cooldown>0?`NITRO RECHARGING · ${Math.ceil(nitro.cooldown)}s`:'R · NITRO READY';
@@ -75,7 +74,7 @@ export function createHud() {
 
   const pointsEl=document.getElementById('trick-points');
   let pointsEvent=0,pointsUntil=0;
-  /** Points building under the trick name, then the payout (or the loss) held for a moment. */
+  /** Points building beside the trick name, then the payout (or the loss) held for a moment. */
   function setPoints(pending:number,event:{id:number;points:number;lost:boolean},now=performance.now()) {
     if(!pointsEl)return;
     if(event.id!==pointsEvent) {
@@ -93,8 +92,7 @@ export function createHud() {
   function setMode(mode:RideMode) {
     const title=MODE_TITLES[mode];document.title=title;
     document.querySelector('.wordmark')!.setAttribute('aria-label', title);
-    document.getElementById('wordmark-base')!.textContent = mode === 'skate' ? 'skate' : 'SNOW';
-    document.getElementById('wordmark-suffix')!.textContent = mode === 'skate' ? '20XX' : '5';
+    document.getElementById('wordmark-base')!.textContent = mode === 'skate' ? 'skate' : 'Snow';
   }
   return { update, newRun, setMode, setScore, setPoints, clearPoints };
 }

@@ -17,10 +17,12 @@
             <div id="best-row"><span id="best-label">Best</span> <span id="best">0</span></div>
           </div>
           <button id="pause-ride" type="button" aria-label="Pause game (Escape)"><span class="pause-glyph" aria-hidden="true"></span>Pause <kbd>Esc</kbd></button>
+          <div id="time-trial" hidden></div>
         </div>
-        <div id="time-trial" hidden></div>
-        <div id="trick" class="trick"></div>
-        <div id="trick-points" class="trick-points" aria-hidden="true"></div>
+        <div class="trick-readout">
+          <div id="trick" class="trick"></div>
+          <div id="trick-points" class="trick-points" aria-hidden="true"></div>
+        </div>
         <div id="air-mode" role="status" hidden></div>
         <div id="grind-balance" role="meter" aria-label="Grind balance" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
         <div class="telemetry">

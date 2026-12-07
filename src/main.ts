@@ -381,7 +381,7 @@ async function main() {
     hudElapsed += raw;
     if (hudElapsed >= 0.1) {
       if (timeTrial) timer.textContent = timeTrial.label();
-      hud.update(player.speed, tricks.state, ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward)), player.grind, player.aerial,player.nitro);
+      hud.update(player.velocity, tricks.state, ramp.distance + Math.max(0, alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.forward)), player.grind, player.aerial,player.nitro);
       showScore();
       hudElapsed = 0;
     }
