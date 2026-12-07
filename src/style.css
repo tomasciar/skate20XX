@@ -96,6 +96,8 @@ h2 { font: 750 italic clamp(2.15rem, 4vw, 3.55rem)/.98 var(--display); letter-sp
   font: 750 1rem/1.25 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .choice::after { content: ""; position: absolute; right: .37rem; top: 45%; width: .4rem; height: .4rem; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.choice select:focus { outline: 2px solid var(--ink); outline-offset: -2px; }
+#loadout[data-pointer-focus] .choice select:focus { outline: none; }
 .select-wrap { display: flex; min-width: 0; align-items: center; }
 #board-swatch { flex: none; width: 12px; height: 22px; margin: 0 .3rem; border: 1px solid var(--ink); border-radius: 45%; transform: rotate(24deg); }
 .sheet-note { margin-top: .65rem; line-height: 1.45; }

@@ -7,6 +7,7 @@ test('setup, guide and options wait for a deliberate drop-in and return focus to
   let focus = '';
   class Control extends EventTarget {
     id: string;
+    dataset: Record<string,string> = {};
     hidden = false;
     disabled = false;
     inert = false;
@@ -37,6 +38,10 @@ test('setup, guide and options wait for a deliberate drop-in and return focus to
     key('Enter');
     assert.equal(rides,0,'loading is not playable');
     menu.ready();
+    node('loadout').dispatchEvent(new Event('pointerdown'));
+    assert.equal(node('loadout').dataset.pointerFocus,'');
+    key('Tab',node('rider-select'));
+    assert.equal(node('loadout').dataset.pointerFocus,undefined);
     key('Escape'); key('Enter',node('rider-select')); node('overlay').click();
     assert.equal(rides,0,'editing or dismissing a selector must not start the session');
     for (const name of ['controls','options']) {

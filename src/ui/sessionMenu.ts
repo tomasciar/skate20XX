@@ -37,9 +37,12 @@ export function createSessionMenu(start: () => void, pause: () => void) {
     section.querySelector('[data-back]')!.addEventListener('click', back);
   }
 
+  // Native pickers can keep :focus-visible after a mouse or touch selection.
+  loadout.addEventListener('pointerdown', () => { loadout.dataset.pointerFocus = ''; });
   startButton.addEventListener('click', start);
   document.getElementById('pause-ride')!.addEventListener('click', pause);
   window.addEventListener('keydown', event => {
+    if (!overlay.hidden) delete loadout.dataset.pointerFocus;
     if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.code === 'Escape') {
       if (overlay.hidden) pause();
