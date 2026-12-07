@@ -140,6 +140,7 @@ function memoryStorage() {
 
 test('the single volume slider preserves existing settings and the effective level of mixer saves', () => {
   const storage = memoryStorage();
+  assert.deepEqual(readAudioPreferences(storage), { muted: false, volume: 0.55 });
   storage.setItem('skate5-audio', JSON.stringify({ muted: false, volume: 0.8 }));
   assert.deepEqual(readAudioPreferences(storage), { muted: false, volume: 0.8 });
   storage.setItem('skate20XX-audio', JSON.stringify({ muted: true, volume: 0.8, effects: 0.25, music: 0.7 }));
@@ -149,6 +150,27 @@ test('the single volume slider preserves existing settings and the effective lev
   assert.deepEqual(readAudioPreferences(storage), { muted: false, volume: 0.2 });
   audio.setVolume(0.5);
   assert.deepEqual(readAudioPreferences(storage), { muted: false, volume: 0.5 });
+});
+
+test('the wheel pitch settles at cruising speed and the ground wind stays behind it', () => {
+  const context = new FakeContext();
+  const audio = createGameAudio({ storage: memoryStorage(), createContext: () => context as unknown as AudioContext });
+  audio.setRunning(true);
+  try {
+    const wheel = context.sources[0]!.playbackRate;
+    audio.mix(base);
+    const slowPitch = wheel.value;
+    const cruise = { ...base, speed: 25 }, fast = { ...base, speed: 100 };
+    audio.mix(cruise);
+    const cruisePitch = wheel.value;
+    audio.mix(fast);
+    assert.ok(slowPitch < cruisePitch);
+    assert.equal(wheel.value, cruisePitch);
+    assert.equal(rideMix(fast).wind, rideMix(cruise).wind);
+    assert.ok(rideMix(fast, 'snowboard').wind > rideMix(cruise, 'snowboard').wind);
+  } finally {
+    audio.dispose();
+  }
 });
 
 test('audio initializes on start only, remembers controls, mutes, pauses, and frees sources', async () => {
@@ -199,14 +221,26 @@ test('sustained textures stay smooth, bounded, and continuous across loop bounda
     assert.ok(differenceEnergy / energy < (kind === 'wind' ? 0.006 : 0.02), `${kind} became hissy`);
     assert.ok(Math.abs(data[0]! - data[data.length - 1]!) < maxStep * 1.05 + 1e-6, `${kind} has a loop click`);
   }
-  assert.ok(rideMix({ ...base, speed: 100 }).wind <= 0.045);
+  assert.ok(rideMix({ ...base, speed: 100 }).wind < rideMix({ ...base, speed: 100 }).roll);
 });
 
 
-test('airborne wind remains gently audible at low and high speeds', () => {
-  const air = { ...base, grounded: false };
-  assert.ok(rideMix({ ...air, speed: 0 }).wind >= 0.04);
-  assert.ok(rideMix(air).wind > rideMix(base).wind);
-  assert.equal(rideMix({ ...base, speed: 0 }).wind, 0);
-  assert.ok(rideMix({ ...air, speed: 100 }).wind <= 0.12);
+test('the breeze carries through takeoff while road and rail sounds follow contact', () => {
+  for (const speed of [0, 12, 100]) {
+    const cruise = { ...base, speed };
+    const ground = rideMix(cruise);
+    const air = { ...cruise, grounded: false, steer: 1, braking: true };
+    for (const mode of ['skate', 'snowboard'] as const) {
+      const mix = rideMix(air, mode);
+      assert.deepEqual([mix.roll, mix.grind, mix.skid], [0, 0, 0]);
+      assert.equal(mix.wind, ground.wind);
+    }
+    const rail = rideMix({ ...air, grinding: true });
+    assert.equal(rail.wind, ground.wind);
+    assert.ok(rail.grind > 0);
+    if (speed > 0) {
+      assert.ok(ground.wind > 0 && ground.roll > ground.wind);
+      assert.ok(rideMix(cruise, 'snowboard').wind > ground.wind);
+    }
+  }
 });

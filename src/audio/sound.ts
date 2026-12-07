@@ -74,14 +74,17 @@ export function rideMix(state: RideAudioState, mode: RideMode = 'skate') {
   const fullMixSpeed=speedFromMph(199);
   const speed = Math.max(0, Math.min(1, state.speed / fullMixSpeed));
   const movingOnGround = state.grounded && !state.grinding && !state.bail;
+  // Let the wheel loop settle at its cruising pitch around 21 displayed mph.
+  const cruiseSpeed = Math.min(speed, 0.36);
   const road = movingOnGround ? Math.sqrt(speed) : 0;
-  const wind = !state.grounded && !state.grinding ? 0.045 + Math.sqrt(speed) * 0.075 : Math.sqrt(speed) * 0.045;
+  // Airflow follows travel. Only the snow brushing the board depends on contact.
+  const wind = state.bail ? 0 : Math.sqrt(cruiseSpeed) * .105;
   return {
     roll: mode === 'skate' ? Math.min(.16, .32 * road) : 0,
     wind: mode === 'snowboard' ? wind + road * .055 : wind,
     grind: state.grinding && !state.bail ? 0.12 + speed * 0.10 : 0,
     skid: state.speed > 2 ? road * ((state.braking ? 0.10 : 0) + Math.min(1, Math.abs(state.steer)) * 0.02) : 0,
-    speed,
+    speed, cruiseSpeed,
   };
 }
 
@@ -121,7 +124,7 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
         const buffer = context!.createBuffer(1, data.length, context!.sampleRate);
         buffer.copyToChannel(data, 0);
         source.buffer = buffer; source.loop = true; filter.type = 'lowpass';
-        filter.frequency.value = [850, 450, 2200, 1500][i]!; filter.Q.value = 0.55;
+        filter.frequency.value = [850, 620, 2200, 1500][i]!; filter.Q.value = 0.55;
         gain.gain.value = 0; source.connect(filter); filter.connect(gain); gain.connect(master!);
         source.start(0, i * 0.37); return { source, filter, gain };
       });
@@ -174,11 +177,14 @@ export function createGameAudio(options: { createContext?: () => AudioContext; s
   function mix(state: RideAudioState, mode: RideMode = 'skate') {
     if (!context || loops.length !== 4) return;
     const levels = rideMix(state, mode);
-    [levels.roll, levels.wind, levels.grind, levels.skid].forEach((level, i) => fade(loops[i]!.gain.gain, level));
-    const rates = [0.57 + Math.sqrt(levels.speed) * 1.15, 1, 0.9 + levels.speed * 0.25, 0.9 + levels.speed * 0.2];
+    const contactFade = state.grounded || state.grinding ? 0.04 : 0.01;
+    [levels.roll, levels.wind, levels.grind, levels.skid].forEach((level, i) => {
+      fade(loops[i]!.gain.gain, level, i === 1 ? .2 : contactFade);
+    });
+    const wheelResponse = Math.sqrt(levels.cruiseSpeed);
+    const rates = [0.57 + wheelResponse * 1.15, 1, 0.9 + levels.speed * 0.25, 0.9 + levels.speed * 0.2];
     loops.forEach((loop, i) => fade(loop.source.playbackRate, rates[i]!, 0.15));
-    fade(loops[0]!.filter.frequency, 700 + Math.sqrt(levels.speed) * 1000, 0.15);
-    fade(loops[1]!.filter.frequency, (state.grounded || state.grinding ? 400 : 650) + levels.speed * 200, 0.15);
+    fade(loops[0]!.filter.frequency, 700 + wheelResponse * 1000, 0.15);
   }
   function reset() { events.reset(); stopVoices(); for (const loop of loops) fade(loop.gain.gain, 0, 0.01); }
   function dispose() {
