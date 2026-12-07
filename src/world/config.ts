@@ -1,5 +1,7 @@
 import {CHUNK_LENGTH} from './planning/generation.ts';
 
+export type CourseStyle = 'classic' | 'nyc';
+
 /** Endless rolling downhill: road and scenery share the streamed height profile. */
 export const RAMP = {
   width: 16,

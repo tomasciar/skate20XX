@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import type {CourseStyle} from '../world/config.ts';
 import type {RideMode} from '../mode.ts';
 
 /**
  * Procedural sky drawn at the far plane: a horizon-to-zenith gradient that meets the fog colour exactly,
  * a sun with glow, drifting clouds and hazy far ranges. One draw call, no textures.
  */
-export function createSky(horizon: THREE.Color, sunDirection: THREE.Vector3) {
+export function createSky(horizon: THREE.Color, sunDirection: THREE.Vector3,course:CourseStyle='classic') {
   const uniforms = {
     uHorizon: { value: horizon.clone() },
     uZenith: { value: new THREE.Color(0x2f6fb5) },
@@ -15,6 +16,7 @@ export function createSky(horizon: THREE.Color, sunDirection: THREE.Vector3) {
     uTime: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({
+    defines:course==='nyc'?{NEW_YORK:1}:{},
     uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: /* glsl */`
       varying vec3 vDirection;
@@ -60,8 +62,19 @@ export function createSky(horizon: THREE.Color, sunDirection: THREE.Vector3) {
         // Two far ranges, each closer to the haze colour than the one in front of it.
         float azimuth = atan(dir.z, dir.x);
         float farRange = 0.018 + 0.085 * ridge(azimuth, 5.0, 3.0), nearRange = 0.004 + 0.06 * ridge(azimuth, 9.0, 21.0);
-        color = mix(color, mix(uHorizon, uRange, 0.3), smoothstep(farRange + 0.003, farRange - 0.003, height));
-        color = mix(color, mix(uHorizon, uRange, 0.58), smoothstep(nearRange + 0.003, nearRange - 0.003, height));
+        #ifdef NEW_YORK
+        // Quantised lots and setback crowns make a distant silhouette in every camera direction.
+        float block = (azimuth / 6.2831853 + 0.5) * 164.0;
+        float lot = floor(block);
+        float span = abs(fract(block) - 0.5);
+        float mass = hash(vec2(mod(lot,164.0), 8.0));
+        farRange = 0.035 + 0.12 * mass + step(span, 0.31) * 0.019;
+        farRange += step(mass,0.17) * step(span,0.06) * 0.075;
+        float innerBlock = block * 0.5;
+        nearRange = 0.017 + hash(vec2(mod(floor(innerBlock),82.0), 4.0))*0.063 + step(abs(fract(innerBlock)-0.5),0.28)*0.014;
+        #endif
+        color = mix(color, mix(uHorizon, uRange, 0.3), 1.0 - smoothstep(farRange - 0.003, farRange + 0.003, height));
+        color = mix(color, mix(uHorizon, uRange, 0.58), 1.0 - smoothstep(nearRange - 0.003, nearRange + 0.003, height));
         // Everything at and below the horizon dissolves into the fog colour the terrain fades to.
         color = mix(uHorizon, color, smoothstep(-0.012, 0.03, height));
         gl_FragColor = vec4(color, 1.0);
@@ -73,7 +86,7 @@ export function createSky(horizon: THREE.Color, sunDirection: THREE.Vector3) {
   mesh.name = 'sky'; mesh.frustumCulled = false; mesh.renderOrder = -1;
   return { mesh, update(dt: number) { uniforms.uTime.value += dt; },setMode(mode:RideMode,horizon:THREE.Color) {
     const snow=mode==='snowboard';uniforms.uHorizon.value.copy(horizon);
-    uniforms.uZenith.value.setHex(snow?0x4b88b4:0x2f6fb5);uniforms.uSunColor.value.setHex(snow?0xeaf5ff:0xfff1d0);
-    uniforms.uRange.value.setHex(snow?0x91aec8:0x5f86a6);
+    uniforms.uZenith.value.setHex(snow?0x4b88b4:course==='nyc'?0x688bb3:0x2f6fb5);uniforms.uSunColor.value.setHex(snow?0xeaf5ff:0xfff1d0);
+    uniforms.uRange.value.setHex(snow?0x91aec8:course==='nyc'?0x7d798c:0x5f86a6);
   }};
 }

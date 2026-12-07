@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import {planChunk, seededRandom} from '../planning/generation.ts';
 import {makeCone} from '../props/furniture.ts';
 import type {SceneryExclusion} from '../environments/layout.ts';
+import {populateNewYork,cityEncounters,crosswalk} from '../environments/newYork.ts';
+import type {CourseStyle} from '../config.ts';
+import {makeElCrossing} from '../props/newYorkTransit.ts';
 import {populateDistrict} from '../environments/districts.ts';
 import {createShadowBuilder} from '../rendering/shadows.ts';
 import {landscapeWorldHeight} from '../terrain/landscape.ts';
@@ -36,6 +39,7 @@ import type {makeSharedMaterials} from '../rendering/materials.ts';
 
 type ChunkContentOptions={
   index:number;
+  course?:CourseStyle;
   root:THREE.Group;
   angle:number;
   sunOnHill:THREE.Vector3;
@@ -46,14 +50,18 @@ type ChunkContentOptions={
 };
 
 /** Build deterministic course content, yielding between the same bounded work units as the runtime. */
-export function* buildChunkContent({index,root,angle,sunOnHill,asphaltMaterial,mats,startPlatform,rails}:ChunkContentOptions) {
+export function* buildChunkContent({index,course='classic',root,angle,sunOnHill,asphaltMaterial,mats,startPlatform,rails}:ChunkContentOptions) {
   const rng=seededRandom(Math.imul(index,2654435761)^0x9e3779b9);
-  const {district,entering,encounters}=planChunk(index);
+  const plan=planChunk(index), city=course==='nyc';
+  const {entering}=plan;
+  const encounters=city?cityEncounters(index,plan.encounters):plan.encounters;
+  const district=city?'city':plan.district;
   const baseHeight=courseHeight(index*RAMP.chunkLength),baseX=courseX(index*RAMP.chunkLength);
   const cosine=Math.cos(angle),sine=Math.sin(angle);
   const coneMeshes:THREE.Group[]=[];
-  const places=placesForChunk(index);
-  const branches=branchRoadsForChunk(index);
+  const places=city?[]:placesForChunk(index);
+  const branches=city?[]:branchRoadsForChunk(index);
+  const terrainAt=city?(_x:number,s:number)=>courseHeight(s)+.46:landscapeWorldHeight;
 
   function* unblockedSpans(crossingAt:(along:number)=>boolean) {
     let start=0;
@@ -125,7 +133,13 @@ export function* buildChunkContent({index,root,angle,sunOnHill,asphaltMaterial,m
     root.add(warpCourse(dash));
   }
 
-  root.add(makeLandscape(index,mats.terrain,baseHeight,baseX));
+  if(city)for(const mark of crosswalk(mats.dash))root.add(warpCourse(mark));
+  if(city) {
+    const pavement=new THREE.Mesh(new THREE.PlaneGeometry(520,RAMP.chunkLength,4,14).rotateX(-Math.PI/2),mats.terrain);
+    const uv=pavement.geometry.getAttribute('uv'),positions=pavement.geometry.getAttribute('position');
+    for(let i=0;i<uv.count;i++)uv.setXY(i,positions.getX(i)/20,(index*RAMP.chunkLength+RAMP.chunkLength/2-positions.getZ(i))/20);
+    pavement.position.set(0,.46,-RAMP.chunkLength/2);pavement.name='nyc-pavement';root.add(warpCourse(pavement));
+  }else root.add(makeLandscape(index,mats.terrain,baseHeight,baseX));
   if(index===0 && startPlatform) {
     const platform=makeStartPlatform();
     // A normal offset of h*cos(angle) gives exactly h metres of vertical clearance above the road.
@@ -147,11 +161,12 @@ export function* buildChunkContent({index,root,angle,sunOnHill,asphaltMaterial,m
   }
   for(const road of branches)for(const mesh of makeBranchRoad(index,road,finishes.setts,mats.dash))root.add(warpCourse(mesh));
   yield;
-  const shadows = createShadowBuilder(sunOnHill), bounds = new THREE.Box3();
+  // The city aprons are flat across their width, so even tower shadows need only a coarse grid.
+  const shadows = createShadowBuilder(sunOnHill,city?5.5:undefined), bounds = new THREE.Box3();
   const centerAt = (z: number) => courseX(index*RAMP.chunkLength-z)-baseX;
-  const groundAt = (x: number, z: number) => landscapeWorldHeight(x+baseX,index*RAMP.chunkLength-z)-baseHeight+0.1;
+  const groundAt = (x: number, z: number) => terrainAt(x+baseX,index*RAMP.chunkLength-z)-baseHeight+0.1;
   function plant(object: THREE.Object3D, x: number, along: number, yaw = 0) {
-    const placed = placeScenery(object,x,along,index*RAMP.chunkLength,baseHeight,angle,yaw,baseX);
+    const placed = placeScenery(object,x,along,index*RAMP.chunkLength,baseHeight,angle,yaw,baseX,terrainAt);
     // Roadside shadows are draped on the terrain, which runs underneath the raised road and footpath,
     // so each stays on its own verge. Street lamps stand inside that strip and go without.
     const verge = 11.6;
@@ -164,18 +179,30 @@ export function* buildChunkContent({index,root,angle,sunOnHill,asphaltMaterial,m
     root.add(placed);
   }
 
-  const warehouse=warehouseSiteAt(index);
-  const sideBuilding=sideBuildingForChunk(index);
-  const ridingSite=ridingSiteForChunk(index);
-  const rooftop=index===2 || (!places.some(site=>placeHasSide(site,1)) && !warehouse && sideBuilding?.side!==1 && ridingSite?.side!==1 && index>2 && index%17===2 && encounters.every(item=>item.x<0));
-  const exclusions:SceneryExclusion[]=explorationExclusions(index);
-  if(foundryForChunk(index))exclusions.push(...foundryExclusions(index));
+  const warehouse=city?null:warehouseSiteAt(index);
+  const sideBuilding=city?null:sideBuildingForChunk(index);
+  const ridingSite=city?null:ridingSiteForChunk(index);
+  const foundry=!city && foundryForChunk(index);
+  const rooftop=!city && (index===2 || (!places.some(site=>placeHasSide(site,1)) && !warehouse && sideBuilding?.side!==1 && ridingSite?.side!==1 && index>2 && index%17===2 && encounters.every(item=>item.x<0)));
+  const exclusions:SceneryExclusion[]=city?[]:explorationExclusions(index);
+  if(foundry)exclusions.push(...foundryExclusions(index));
   for(const road of branches)exclusions.push(...branchRoadExclusions(road,index));
   for(const place of places)exclusions.push(...placeExclusions(place,index));
   if(rooftop)exclusions.push({minX:7.6,maxX:17,start:10,end:ROOFTOP.end+3});
   if(warehouse)exclusions.push({minX:8.4,maxX:32,start:warehouse.owner===index?WAREHOUSE.rampStart-2:warehouse.start-index*RAMP.chunkLength-4,end:warehouse.end-index*RAMP.chunkLength+warehouse.clearance});
   if(ridingSite)exclusions.push(...ridingSiteExclusions(ridingSite,index));
-  yield* populateDistrict({ district, index, entering, rng, plant,exclusions });
+  const crossingAt=index*RAMP.chunkLength+48;
+  const crossing=city && index>=0 && index%8===0;
+  if(crossing) {
+    // Keep construction away from the track bed. The ordinary sidewalk and main riding line pass under it.
+    exclusions.push({minX:-60,maxX:60,start:44.5,end:51.5});
+    const x=courseX(crossingAt),y=courseHeight(crossingAt);
+    const bridge=makeElCrossing(.46/cosine);
+    bridge.position.set(x-baseX,y-baseHeight,-48);bridge.rotation.x=angle;root.add(bridge);
+    yield;
+  }
+  const layout={district,index,entering,rng,plant,exclusions};
+  yield* (city?populateNewYork(layout):populateDistrict(layout));
   if(rooftop)for(const mesh of makeRooftopLane(index*RAMP.chunkLength))root.add(warpCourse(mesh));
   if(warehouse?.owner===index) {
     let processed=0;
@@ -195,7 +222,7 @@ export function* buildChunkContent({index,root,angle,sunOnHill,asphaltMaterial,m
       root.add(warpCourse(mesh));if(++processed%8===0)yield;
     }
   }
-  for(const mesh of makeBankFeatures(index))root.add(warpCourse(mesh));
+  if(!city)for(const mesh of makeBankFeatures(index))root.add(warpCourse(mesh));
   for(const road of branches) {
     let processed=0;
     for(const mesh of makeBranchFeatures(index,road,finishes.roof)) {
@@ -213,7 +240,7 @@ export function* buildChunkContent({index,root,angle,sunOnHill,asphaltMaterial,m
       root.add(warpCourse(mesh));if(++processed%8===0)yield;
     }
   }
-  if(foundryForChunk(index)) {
+  if(foundry) {
     let processed=0;
     for(const mesh of makeFoundryQuarter(index,finishes.deck)) {
       root.add(mesh.userData.courseWarped?mesh:warpCourse(mesh));if(++processed%6===0)yield;
@@ -223,7 +250,7 @@ export function* buildChunkContent({index,root,angle,sunOnHill,asphaltMaterial,m
 
   for (const item of encounters) {
     const { x, along, width, length, height, kind } = item;
-    const y = RAMP.thickness / 2;
+    const y = city && Math.abs(x)>RAMP.width/2 ? .46 : RAMP.thickness/2;
     if(kind==='curved' || kind==='bank') {
       const shape={kind,width,length,height,side:(x<0?-1:1) as -1|1};
       for(const mesh of makeRampShape(shape,kind==='bank'?mats.bank:mats.kicker,mats.lip,index*RAMP.chunkLength+along-length/2)) {

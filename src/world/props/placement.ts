@@ -4,7 +4,7 @@ import { courseX, courseHeading } from '../terrain/course.ts';
 import {foundationMaterial} from './parts.ts';
 
 /** Furniture/parking gets a level terrace; fences follow the surface; trees stay upright. */
-export function placeScenery(object: THREE.Object3D, x: number, along: number, chunkStart: number, baseHeight: number, hillAngle: number, yaw = 0, baseX = 0) {
+export function placeScenery(object: THREE.Object3D, x: number, along: number, chunkStart: number, baseHeight: number, hillAngle: number, yaw = 0, baseX = 0, groundHeight = landscapeWorldHeight) {
   const globalAlong=chunkStart+along;
   x+=courseX(globalAlong);
   yaw+=courseHeading(globalAlong,hillAngle);
@@ -25,7 +25,7 @@ export function placeScenery(object: THREE.Object3D, x: number, along: number, c
     for (const px of samples(bounds.min.x-margin,bounds.max.x+margin)) for (const pz of samples(bounds.min.z-margin,bounds.max.z+margin)) {
       const corner=new THREE.Vector3(px,0,pz).applyQuaternion(rotation);
       support.push(corner);
-      floor=Math.max(floor,landscapeWorldHeight(x+corner.x,globalAlong-corner.z)-corner.y);
+      floor=Math.max(floor,groundHeight(x+corner.x,globalAlong-corner.z)-corner.y);
     }
     floor+=0.025;
     let depth=0.12;
@@ -35,7 +35,7 @@ export function placeScenery(object: THREE.Object3D, x: number, along: number, c
     for(let pass=0;pass<6;pass++) {
       let nextDepth=depth;
       for(const corner of support) {
-        const ground=landscapeWorldHeight(x+corner.x,globalAlong-corner.z+depth*upZ);
+        const ground=groundHeight(x+corner.x,globalAlong-corner.z+depth*upZ);
         nextDepth=Math.max(nextDepth,depth+(floor+corner.y-depth*upY-ground+0.12)/upY);
       }
       if(nextDepth-depth<0.0001)break;
@@ -49,10 +49,10 @@ export function placeScenery(object: THREE.Object3D, x: number, along: number, c
     root.userData.support='level-pad'; root.userData.padDepth=depth;
     return root;
   }
-  object.position.set(x-baseX,landscapeWorldHeight(x,globalAlong)-baseHeight,-along);
+  object.position.set(x-baseX,groundHeight(x,globalAlong)-baseHeight,-along);
   if (object.userData.placement === 'slope') {
-    const dx=landscapeWorldHeight(x+0.5,globalAlong)-landscapeWorldHeight(x-0.5,globalAlong);
-    const ds=landscapeWorldHeight(x,globalAlong+0.5)-landscapeWorldHeight(x,globalAlong-0.5);
+    const dx=groundHeight(x+0.5,globalAlong)-groundHeight(x-0.5,globalAlong);
+    const ds=groundHeight(x,globalAlong+0.5)-groundHeight(x,globalAlong-0.5);
     const up=new THREE.Vector3(-dx,1,ds).normalize();
     object.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),up).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw));
   } else object.quaternion.copy(rotation);

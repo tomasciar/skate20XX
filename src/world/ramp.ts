@@ -12,6 +12,7 @@ import {createLooseCone} from './physics/looseProps.ts';
 import {createQuarterTraffic} from './physics/quarterTraffic.ts';
 import {bankBoostSpeed} from './structures/bankFeatures.ts';
 import {RAMP} from './config.ts';
+import type {CourseStyle} from './config.ts';
 import type {Chunk,PhysPart,ChunkStep} from './streaming/types.ts';
 import {buildChunkContent} from './streaming/chunkBuilder.ts';
 import {makeAsphaltTexture} from './rendering/textures.ts';
@@ -50,7 +51,7 @@ export type RampWorld = {
   renderProps?:(alpha:number)=>void;
 };
 
-export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{startPlatform?:boolean;mode?:RideMode}={}): RampWorld {
+export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{startPlatform?:boolean;mode?:RideMode;course?:CourseStyle}={}): RampWorld {
   let mode=options.mode ?? 'skate';
   const appearance=createWorldAppearance(seasonForRideMode(mode));
   const angle = (RAMP.angleDeg * Math.PI) / 180;
@@ -68,7 +69,7 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
   const asphaltSource = makeAsphaltTexture();
   // One tile spans the full road width, so its wheel-path wear lines up with the lanes.
   asphaltSource.repeat.set(1, RAMP.chunkLength / 14);
-  const mats = makeSharedMaterials();
+  const mats = makeSharedMaterials(options.course);
 
   const chunks = new Map<number, Chunk>();
   const deferredDestroy: number[] = [];
@@ -128,7 +129,7 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
     chunks.set(index, chunk);
 
     const {coneMeshes,shadows}=yield* buildChunkContent({
-      index,root,angle,sunOnHill,asphaltMaterial,mats,startPlatform:options.startPlatform!==false,rails:chunk.rails,
+      index,course:options.course,root,angle,sunOnHill,asphaltMaterial,mats,startPlatform:options.startPlatform!==false,rails:chunk.rails,
     });
 
     yield;
@@ -321,7 +322,7 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
     refreshRails();
   };
 
-  const backdrop=addBackdrop(scene);backdrop.setSeason(appearance.season);
+  const backdrop=addBackdrop(scene,options.course);backdrop.setSeason(appearance.season);
 
   return {
     mesh: hill,
@@ -335,7 +336,7 @@ export function createRamp(scene: THREE.Scene, world: RAPIER.World, options:{sta
       const offset=position.x-(courseX(along)-courseX(distance));
       const clearance=dx*surfaceNormal.x+dy*surfaceNormal.y+dz*surfaceNormal.z-courseHeight(along)+courseHeight(distance);
       if(options.startPlatform!==false && Math.abs(along-START_BOOST.along)<=START_BOOST.length/2 && Math.abs(Math.abs(offset)-START_BOOST.x)<=START_BOOST.width/2 && clearance>=0 && clearance<.8)return START_BOOST.speed;
-      return bankBoostSpeed(along,offset,clearance);
+      return options.course==='nyc'?0:bankBoostSpeed(along,offset,clearance);
     },
     anchor,
     surfaceOrigin,

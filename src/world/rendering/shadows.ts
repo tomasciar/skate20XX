@@ -12,12 +12,12 @@ export const shadowMaterial = new THREE.MeshBasicMaterial({
   // No polygon offset: at grazing angles it would pull patches through the road. They sit just above the ground instead.
   color: 0x0b1622, vertexColors: true, transparent: true, depthWrite: false,
 });
-const DARKNESS = 0.58, CELL = 1.8;
+const DARKNESS = 0.58;
 export type ShadowKind = 'round' | 'box';
 export type GroundHeight = (x: number, z: number) => number;
 
 /** `sun` points toward the sun in the same frame as the bounds passed to `add` (Y is the ground normal). */
-export function createShadowBuilder(sun: THREE.Vector3) {
+export function createShadowBuilder(sun: THREE.Vector3, cellSize = 1.8) {
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
   // Ground displacement of a shadow per metre of caster height.
   const slopeX = -sun.x / sun.y, slopeZ = -sun.z / sun.y;
@@ -38,8 +38,8 @@ export function createShadowBuilder(sun: THREE.Vector3) {
     const feather = round ? 0.15 : 0.5, trim = round ? 0.85 : 1;
     const alongHalf = (Math.abs(ux) * hx + Math.abs(uz) * hz) * trim, acrossHalf = (Math.abs(vx) * hx + Math.abs(vz) * hz) * trim + feather;
     const start = -alongHalf - feather, span = length + (alongHalf + feather) * 2;
-    const columns = THREE.MathUtils.clamp(Math.ceil(span / CELL), round ? 4 : 3, 24);
-    const rows = THREE.MathUtils.clamp(Math.ceil(acrossHalf * 2 / CELL), round ? 4 : 3, 14);
+    const columns = THREE.MathUtils.clamp(Math.ceil(span / cellSize), round ? 4 : 3, 24);
+    const rows = THREE.MathUtils.clamp(Math.ceil(acrossHalf * 2 / cellSize), round ? 4 : 3, 14);
     const strength = DARKNESS * Math.min(1, 0.55 + height / 2.5), first = positions.length / 3;
     for (let i = 0; i <= columns; i++) for (let j = 0; j <= rows; j++) {
       const along = start + span * i / columns, across = acrossHalf * (j / rows * 2 - 1);

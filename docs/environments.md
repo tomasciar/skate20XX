@@ -319,3 +319,9 @@ This saves triangles for the additional furnishings.
 Reserve asphalt for the main downhill road. Parking decks and loading yards use cast concrete, arcade roofs use sheet metal, and branch streets use warm stone setts. Roof kickers share the deck finish with a depth bias at their flush entry. Each plaza or deck surface supplies its own visible and physical top. `tests/places.test.ts` checks the road
 material contract in both seasons, shared texture ownership and metre-scale UVs,
 arch normals and physical headroom, full rides and the per-chunk geometry budget.
+
+## New York course
+
+Select New York in the course menu or open `?course=nyc`. The opening platform overlooks a three-car elevated train. Follow the avenue under it, or leave the sidewalk for a brick bank and a granite grind ledge. The plazas switch sides every two blocks. The same route supports skate and snowboard.
+
+The city has its own paved ground profile, street layout and skyline. The road grade, start boost, camera and streaming system are shared with the classic course. Tenements and office towers use eight elevations on one shared texture atlas. Fire escapes, rooftop tanks, awnings and setback crowns supply geometry where their silhouettes are visible. New York street furniture and structures use the same collision bake and seasonal materials as the rest of the game.

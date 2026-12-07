@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import {SUN_DIRECTION} from './shadows.ts';
+import type {CourseStyle} from '../config.ts';
 import {type WorldSeason} from './season.ts';
 
-export function addBackdrop(scene: THREE.Scene) {
+export function addBackdrop(scene: THREE.Scene,course:CourseStyle='classic') {
   scene.background = new THREE.Color(0x8ebfd4);
   // Full visibility to 120 m; fade out by 300 m, before the streamed road ends.
   scene.fog = new THREE.Fog(0x8ebfd4, 120, 300);
@@ -29,10 +30,10 @@ export function addBackdrop(scene: THREE.Scene) {
   fill.position.set(40, 30, -20);
   scene.add(fill);
   return {setSeason(season:WorldSeason) {
-    const snow=season==='winter',horizon=snow?0xc6dce9:0x8ebfd4;
+    const snow=season==='winter',city=course==='nyc',horizon=snow?0xc6dce9:city?0xe3b799:0x8ebfd4;
     (scene.background as THREE.Color).setHex(horizon);(scene.fog as THREE.Fog).color.setHex(horizon);
-    hemisphere.color.setHex(snow?0xe5f3ff:0xdcefff);hemisphere.groundColor.setHex(snow?0x97b4cc:0x6f8f58);
-    ambient.color.setHex(snow?0xdceeff:0xd0e4f0);sun.color.setHex(snow?0xf5f9ff:0xfff0d6);
+    hemisphere.color.setHex(snow?0xe5f3ff:0xdcefff);hemisphere.groundColor.setHex(snow?0x97b4cc:city?0x9b8984:0x6f8f58);
+    ambient.color.setHex(snow?0xdceeff:0xd0e4f0);sun.color.setHex(snow?0xf5f9ff:city?0xffdbad:0xfff0d6);
     fill.color.setHex(snow?0xb5d5ef:0xb8d4e8);
   }};
 }

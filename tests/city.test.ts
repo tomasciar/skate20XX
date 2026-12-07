@@ -127,3 +127,31 @@ test('the city downhill line remains rideable in both skate and snowboard modes'
     } finally {world.free();}
   }
 });
+
+test('the New York opening drops to the avenue and passes under the elevated train in both riding modes',async()=>{
+  await RAPIER.init();
+  const dt=1/120;
+  const intent:PlayerIntent={grabModifier:false,grabDX:0,grabDY:0,push:1,steer:0,crouch:false,crouchHold:0,
+    wantOllie:false,olliePower:0,reset:false,flickDX:0,flickDY:0,flickReady:false};
+  for(const mode of ['skate','snowboard'] as const) {
+    const world=new RAPIER.World({x:0,y:-18,z:0});world.timestep=dt;
+    const scene=new THREE.Scene(),ramp=createRamp(scene,world,{mode,course:'nyc'});
+    const player=createBoardPlayer(scene,world,ramp,mode),tricks=createTrickSystem();
+    try {
+      world.step();const initial=ramp.spawn.clone(),resets=player.resetCount;
+      // The bridge has physical rails overhead, with space for a jump on the road below.
+      const road=ramp.anchor.clone().addScaledVector(ramp.forward,48);
+      const ceiling=world.castRay(new RAPIER.Ray(road.add(new THREE.Vector3(0,1,0)),{x:0,y:1,z:0}),18,true);
+      assert.ok(ceiling && ceiling.timeOfImpact>8 && ceiling.timeOfImpact<14,'the avenue passes under a solid viaduct');
+      let along=0;
+      for(let frame=0;frame<2600 && along<150;frame++) {
+        player.update(dt,intent,tricks.state);world.step();player.sync(false);
+        along=ramp.distance+player.position.clone().sub(ramp.anchor).dot(ramp.forward);
+        assert.equal(player.crashed,false,`${mode} ${player.crashCause} at ${along}`);
+      }
+      assert.ok(along>=150);assert.equal(player.resetCount,resets);
+      ramp.scroll(350);player.reset(ramp.spawn);world.step();
+      assert.equal(ramp.distance,0);assert.ok(ramp.spawn.distanceTo(initial)<1e-8);
+    } finally {world.free();}
+  }
+});

@@ -93,3 +93,21 @@ export function makeGroundTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+
+/** Sidewalk slabs, expansion joints and salt-and-pepper aggregate across the city blocks. */
+export function makePavementTexture() {
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const g=canvas.getContext('2d')!;
+  if(canPaint(g)) {
+    const rng=seededRandom(5531);
+    g.fillStyle='#a4a49f';g.fillRect(0,0,256,256);
+    for(let row=0;row<4;row++)for(let col=-1;col<5;col++){
+      const grey=215+Math.floor(rng()*15),x=col*64+row%2*32;
+      g.fillStyle=`rgb(${grey},${grey},${grey-2})`;g.fillRect(x+1,row*64+1,62.8,62.8);
+    }
+    for(let i=0;i<3200;i++){g.fillStyle=rng()<.5?'#bdbdb6':'#e6e3dd';g.fillRect(rng()*256,rng()*256,1,1);}
+  }
+  const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.repeat.set(3,3);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
+  return texture;
+}
