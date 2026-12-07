@@ -4,7 +4,7 @@ export default defineConfig({
   server: {
     fs: {
       deny: [".env", ".env.*", "*.{crt,pem,key,p12,pfx,cer,der}", ".npmrc", ".yarnrc.yml",
-        "**/.git/**", "**/.local/**", "**/skate20XX-dlc/**"],
+        "**/.dev.vars", "**/.dev.vars.*", "**/editions/**", "**/.git/**", "**/.local/**", "**/skate20XX-dlc/**"],
     },
     watch: {
       // Ensure file updates from the editor are picked up reliably

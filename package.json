@@ -18,7 +18,10 @@
     "bench:world": "node --experimental-strip-types scripts/benchmarkWorld.ts",
     "dev:dlc": "node scripts/dlc.mjs dev",
     "build:dlc": "node scripts/dlc.mjs build",
-    "test:dlc": "node scripts/dlc.mjs test"
+    "test:dlc": "node scripts/dlc.mjs test",
+    "build:ramp": "node scripts/dlc.mjs build ramp",
+    "test:ramp": "node scripts/dlc.mjs test ramp",
+    "preview:ramp": "npm run build:ramp && node scripts/previewInvite.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -7,12 +7,16 @@ import { build, createServer } from 'vite';
 
 const game = fileURLToPath(new URL('../', import.meta.url));
 const local = join(game, '.local');
-const pack = process.env.SKATE_DLC_DIR ? resolve(process.env.SKATE_DLC_DIR)
+const checkout = process.env.SKATE_DLC_DIR ? resolve(process.env.SKATE_DLC_DIR)
   : [resolve(game, '../skate20XX-dlc'), join(local, 'skate20XX-dlc')].find(path => existsSync(path));
 const command = process.argv[2];
+const edition = process.argv[3] ?? 'dlc';
+if (!['dlc', 'ramp'].includes(edition)) throw Error('Unknown private edition.');
+const pack = checkout && (edition === 'dlc' ? checkout : join(checkout, 'editions', edition));
+if (edition === 'ramp' && command === 'dev') throw Error('Use npm run preview:ramp for the protected preview.');
 if (!['dev', 'build', 'test'].includes(command)) throw Error('Expected dev, build, or test.');
 if (!pack || !existsSync(join(pack, 'src/player/characters/edition.ts'))) {
-  throw Error('DLC checkout missing. Place skate20XX-dlc beside the game or set SKATE_DLC_DIR.');
+  throw Error(`Missing ${edition} content. Check the private DLC branch and SKATE_DLC_DIR.`);
 }
 
 // Link individual files so relative imports see one coherent tree, while edits stay in their owning repo.
@@ -33,13 +37,21 @@ for (const folder of ['src', 'tests', 'scripts', 'docs', 'public']) {
   linkTree(join(game, folder), join(view, folder));
   if (existsSync(join(pack, folder))) linkTree(join(pack, folder), join(view, folder));
 }
+if (edition === 'ramp' && command === 'test') linkTree(join(pack, 'hosting'), join(view, 'hosting'));
 for (const file of ['index.html', 'tsconfig.json', 'package.json', 'node_modules']) {
   symlinkSync(join(game, file), join(view, file));
 }
 const config = {
   root: view, configFile: false, resolve: { preserveSymlinks: true },
-  cacheDir: join(local, 'vite-dlc'),
-  server: { fs: { allow: [view, game, pack] }, watch: { usePolling: true, interval: 300 } },
+  cacheDir: join(local, 'vite-' + edition),
+  server: {
+    fs: {
+      allow: [view, game, pack],
+      deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**',
+        '**/.dev.vars*', '**/editions/ramp/**', '**/.local/dist-ramp/**', '**/.local/ramp-worker/**'],
+    },
+    watch: { usePolling: true, interval: 300 },
+  },
 };
 function run(program, args) {
   const child = spawnSync(program, args, { cwd: view, stdio: 'inherit' });
@@ -52,7 +64,8 @@ if (command === 'test') {
     ...files.map(file => join(view, 'tests', file))]);
 } else if (command === 'build') {
   run(join(game, 'node_modules/.bin/tsc'), ['--project', join(view, 'tsconfig.json')]);
-  await build({ ...config, build: { outDir: join(local, 'dist-dlc'), emptyOutDir: true } });
+  await build({ ...config, build: { outDir: join(local, 'dist-' + edition), emptyOutDir: true } });
+  if (edition === 'ramp') cpSync(join(pack, 'hosting'), join(local, 'ramp-worker'), { recursive: true });
 } else {
   const server = await createServer(config);
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => {
