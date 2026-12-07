@@ -73,8 +73,9 @@ export function limbGeometry(kind:LimbKind) {
   }
   geometry.userData.radiusTop=profile[profile.length-1]![1];geometry.userData.radiusBottom=profile[0]![1];return geometry;
 }
+export type LegStyle='standard'|'bare'|'flared'|'stocky'|'tailored';
 const legGeometries=new Map<string,THREE.BufferGeometry>();
-export function characterLegGeometry(kind:'thigh'|'shin',style:'standard'|'bare'|'flared'|'stocky'|'tailored'='standard') {
+export function characterLegGeometry(kind:'thigh'|'shin',style:LegStyle='standard') {
   const key: LimbKind=style==='bare'?(kind==='thigh'?'barethigh':'bareshin'):style==='stocky'?(kind==='thigh'?'stockythigh':'stockyshin')
     :style==='tailored'?(kind==='thigh'?'tailoredthigh':'tailoredshin'):style==='flared'&&kind==='shin'?'flaredshin':kind;
   let geometry=legGeometries.get(key);if(!geometry){geometry=limbGeometry(key);legGeometries.set(key,geometry);}return geometry;

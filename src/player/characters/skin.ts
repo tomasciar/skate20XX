@@ -39,7 +39,7 @@ export function applyCharacterSkin(root:Object3D,character:CharacterId) {
       case 'thigh':case 'shin': {
         const kind=object.userData.characterBuild as 'thigh'|'shin';
         object.scale.x=object.scale.z=build[kind]*capturedScale;
-        if(object instanceof Mesh)object.geometry=characterLegGeometry(kind,characterHasShorts(character)?'bare':traits.legStyle);
+        if(object instanceof Mesh)object.geometry=characterLegGeometry(kind,characterHasShorts(character)?'bare':model.legStyle??traits.legStyle);
         break;
       }
       case 'knee':object.scale.setScalar(build.knee*capturedScale);break;

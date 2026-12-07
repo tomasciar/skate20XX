@@ -1,4 +1,5 @@
 import {editionModels} from './editionModels.ts';
+import type {LegStyle} from './meshGeometry.ts';
 import type {BufferGeometry,Group,Mesh} from 'three';
 import type {CharacterId} from './catalog.ts';
 import {addClassicLook,addClassicLimb,addClassicShoe} from './models/localRiders.ts';
@@ -10,6 +11,7 @@ export type CharacterBodyPart='chest'|'upperarm'|'forearm'|'thigh'|'shin'|'hand'
 export type CharacterPartAppearance={geometry?:(mesh:Mesh)=>BufferGeometry;hidden?:boolean};
 export type CharacterModel={
   profile:string;
+  legStyle?:LegStyle;
   /** Fresh authoring geometry: assembly bakes and disposes it. Rig-part overrides are cached/immutable. */
   headGeometry?:()=>BufferGeometry;
   rigParts?:Partial<Record<CharacterBodyPart,CharacterPartAppearance>>;
@@ -32,8 +34,9 @@ export type CharacterModel={
 function helmetedRider(id:'boy'|'girl'):CharacterModel {
   return {
     profile:'skate-helmet',
-    buildLook:({head,outfit})=>addClassicLook(head,outfit,id),
-    buildLimb:(bone,group,kind)=>addClassicLimb(bone,group,id,kind),
+    legStyle:id==='boy'?'flared':'standard',
+    buildLook:context=>addClassicLook(context,id),
+    buildLimb:(bone,group,kind,side)=>addClassicLimb(bone,group,id,kind,side),
     buildShoe:group=>addClassicShoe(group,id),
   };
 }
