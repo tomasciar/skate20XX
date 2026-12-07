@@ -9,6 +9,7 @@ export type RideAudioState = {
   steer: number;
   pumpPhase: number;
   pumpStarts: number;
+  nitroActive: boolean;
   trick: string | null;
   bail: boolean;
   resetCount: number;
@@ -17,7 +18,7 @@ export type RideAudioState = {
   landings?:number;
   landingImpact?:number;
 };
-export type RideSound = 'push' | 'ollie' | 'land' | 'grindOn' | 'grindOff' | 'trick' | 'bail';
+export type RideSound = 'push' | 'ollie' | 'land' | 'grindOn' | 'grindOff' | 'trick' | 'bail' | 'nitro';
 export type SoundEvent = { kind: RideSound; strength: number };
 
 /** Observe physics transitions rather than key presses, so sounds match successful actions. */
@@ -28,6 +29,7 @@ export function createSoundEvents() {
     const old = previous; previous = { ...state };
     if (!old || old.resetCount !== state.resetCount) { fallSpeed = 0; airTime = 0; return []; }
     const sounds: SoundEvent[] = [];
+    if (state.nitroActive && !old.nitroActive && !state.bail) sounds.push({ kind: 'nitro', strength: 0.7 });
     // Suspension contact and course-relative vertical speed can fluctuate on changing grades.
     // Only a pop actually applied by physics makes an ollie sound, including an ollie off a rail.
     if(state.ollieCount>old.ollieCount && !state.bail) sounds.push({kind:'ollie',strength:0.35});

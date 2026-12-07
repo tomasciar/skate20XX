@@ -231,6 +231,7 @@ async function main() {
       verticalSpeed: player.surfaceVerticalSpeed, braking: player.slide.active && player.slide.amount > 0.12, steer: lastSteer,
       landings:player.landingCount,landingImpact:player.landingImpact,
       pumpPhase: player.pump.phase, pumpStarts: player.pump.starts,
+      nitroActive: player.nitro.active,
       trick: tricks.state.active ? `${tricks.state.active.id}:${tricks.state.started}` : null, bail: player.crashed || tricks.state.bail, resetCount: player.resetCount,
       ollieCount: player.ollieCount,
     };
@@ -244,6 +245,8 @@ async function main() {
     last = performance.now();
     running = true;
     audio.setRunning(true);
+    // Capture the pre-tick state so resuming mid-boost doesn't replay its sound.
+    audio.step(0, audioState());
     syncAudioControls();
     menu.ride();
   }
@@ -351,6 +354,7 @@ async function main() {
     if (alongCourse.copy(player.position).sub(ramp.anchor).dot(ramp.surfaceNormal) < -55 && !player.crashed) {
       player.respawn();
       audio.reset(); audioResetCount = player.resetCount;
+      audio.step(0, audioState());
       particles.clear();nitroEffects.reset(); effect.landings=player.landingCount;
       chase.snap(player.position,ramp.directionAt?.(player.position,courseDirection));
     }

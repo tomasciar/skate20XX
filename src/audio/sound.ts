@@ -45,9 +45,9 @@ function synthesizeDeckContact(kind: 'ollie' | 'land', sampleRate: number) {
 /** Deterministic synthesis keeps effects local and avoids audio downloads on startup. */
 export function synthesizeEffect(kind: RideSound, sampleRate: number) {
   if (kind === 'ollie' || kind === 'land') return synthesizeDeckContact(kind,sampleRate);
-  const duration = { push: 0.22, grindOn: 0.16, grindOff: 0.12, trick: 0.24, bail: 0.48 }[kind];
+  const duration = { push: 0.22, grindOn: 0.16, grindOff: 0.12, trick: 0.24, bail: 0.48, nitro: 0.78 }[kind];
   const samples = new Float32Array(Math.ceil(duration * sampleRate));
-  let seed = 1977, smooth = 0;
+  let seed = 1977, smooth = 0, rush = 0;
   const smoothing = 1 - Math.exp(-2 * Math.PI * 650 / sampleRate);
   for (let i = 0; i < samples.length; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
@@ -62,6 +62,14 @@ export function synthesizeEffect(kind: RideSound, sampleRate: number) {
     if (kind === 'grindOn' || kind === 'grindOff') value = (smooth * 0.07 + Math.sin(2 * Math.PI * 1250 * t) * 0.24
       + Math.sin(2 * Math.PI * 1873 * t) * 0.12) * Math.exp(-u * 7);
     if (kind === 'trick') value = smooth * Math.sin(Math.PI * u) * 0.30;
+    if (kind === 'nitro') {
+      // A short pressure thump opens into a rush of air that falls back into the wind.
+      const swell = (1 - Math.exp(-t / 0.045)) * Math.exp(-t / 0.24);
+      const cutoff = 540 + 1900 * swell;
+      rush += (noise - rush) * (1 - Math.exp(-2 * Math.PI * cutoff / sampleRate));
+      const thump = 0.12 * Math.sin(2 * Math.PI * 142 * t) * Math.exp(-t / 0.034);
+      value = thump + (rush - 0.28 * smooth) * Math.sqrt(sampleRate / 48000) * swell;
+    }
     if (kind === 'bail') value = (smooth * 0.15 + Math.sin(2 * Math.PI * 54 * t) * 0.38
       + Math.sin(2 * Math.PI * 310 * t) * 0.12) * Math.exp(-u * 5);
     samples[i] = value * attack * end;

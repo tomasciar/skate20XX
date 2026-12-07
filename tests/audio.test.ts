@@ -1,4 +1,5 @@
 import { LANDING_SPEED } from '../src/player/movement/speed.ts';
+import { createNitro, NITRO } from '../src/player/movement/nitro.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { synthesizeLoop } from '../src/audio/textures.ts';
@@ -8,7 +9,7 @@ import type { RideAudioState, RideSound } from '../src/audio/events.ts';
 import { createGameAudio, readAudioPreferences, rideMix, synthesizeEffect } from '../src/audio/sound.ts';
 
 const base: RideAudioState = { speed: 12, grounded: true, grinding: false, verticalSpeed: 0,
-  braking: false, steer: 0, pumpPhase: 0, pumpStarts: 0, trick: null, bail: false, resetCount: 1, ollieCount: 0 };
+  braking: false, steer: 0, pumpPhase: 0, pumpStarts: 0, nitroActive: false, trick: null, bail: false, resetCount: 1, ollieCount: 0 };
 const dt = 1 / 120;
 
 test('authoritative touchdowns silence grade-induced apparent falls and play once for real impacts',()=>{
@@ -83,6 +84,26 @@ test('changing grades and brief wheel-contact losses cannot produce a pop sound 
   assert.deepEqual(events.step(dt,{...base,resetCount:2,ollieCount:0}),[]);
 });
 
+test('nitro plays once per accepted boost, including airborne boosts and across a pause', () => {
+  const events = createSoundEvents(), nitro = createNitro();
+  const ride = { ...base };
+  function step(pressed: boolean) {
+    nitro.step(dt, pressed);
+    ride.nitroActive = nitro.state.active;
+    return events.step(dt, ride).map(event => event.kind);
+  }
+  events.step(0, ride);
+  assert.deepEqual(step(true), ['nitro']);
+  assert.deepEqual(step(true), []);
+  events.reset();
+  assert.deepEqual(events.step(0, ride), []);
+  for (let i = 0; i < Math.ceil(NITRO.duration / dt); i++) assert.deepEqual(step(false), []);
+  assert.deepEqual(step(true), []);
+  for (let i = 0; i < Math.ceil(NITRO.recharge / dt); i++) assert.deepEqual(step(false), []);
+  ride.grounded = false;
+  assert.deepEqual(step(true), ['nitro']);
+});
+
 test('mix responds to speed and removes road sounds in air and on rails', () => {
   assert.equal(rideMix({ ...base, speed: 0 }).roll, 0);
   assert.equal(rideMix({ ...base, speed: 0 }).wind, 0);
@@ -98,7 +119,7 @@ test('mix responds to speed and removes road sounds in air and on rails', () => 
 });
 
 test('all synthesized effects contain finite, bounded audio with faded endpoints', () => {
-  for (const kind of ['push', 'ollie', 'land', 'grindOn', 'grindOff', 'trick', 'bail'] as RideSound[]) {
+  for (const kind of ['push', 'ollie', 'land', 'grindOn', 'grindOff', 'trick', 'bail', 'nitro'] as RideSound[]) {
     const data = synthesizeEffect(kind, 48000);
     let peak = 0;
     for (const value of data) { assert.ok(Number.isFinite(value)); peak = Math.max(peak, Math.abs(value)); }
