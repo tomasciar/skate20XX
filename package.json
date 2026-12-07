@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "node scripts/edition.mjs build ramp",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:movement": "node scripts/testGroup.mjs movement",
@@ -16,12 +16,12 @@
     "bench": "node --experimental-strip-types scripts/benchmark.ts --split-render --prepare",
     "bench:rider": "node --experimental-strip-types scripts/benchmarkRider.ts",
     "bench:world": "node --experimental-strip-types scripts/benchmarkWorld.ts",
-    "dev:dlc": "node scripts/dlc.mjs dev",
-    "build:dlc": "node scripts/dlc.mjs build",
-    "test:dlc": "node scripts/dlc.mjs test",
-    "build:ramp": "node scripts/dlc.mjs build ramp",
-    "test:ramp": "node scripts/dlc.mjs test ramp",
-    "preview:ramp": "npm run build:ramp && wrangler dev --local --ip 127.0.0.1 --port 8787 --assets .local/dist-ramp"
+    "dev:dlc": "node scripts/edition.mjs dev",
+    "build:dlc": "node scripts/edition.mjs build",
+    "test:dlc": "node scripts/edition.mjs test",
+    "build:ramp": "node scripts/edition.mjs build ramp --local-output",
+    "test:ramp": "node scripts/edition.mjs test ramp",
+    "preview:ramp": "npm run build && vite preview --host 127.0.0.1 --port 8787 --strictPort"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

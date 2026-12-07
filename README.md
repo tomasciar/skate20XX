@@ -37,13 +37,13 @@ Choose Boy or Girl and a Workshop, Night Circuit, Sakura, Alpine or Midnight boa
 
 ## Builds
 
-Run `npm ci` and `npm run dev` from this checkout. To host the public game, run `npm run build` and publish the contents of `dist/`.
+Run `npm ci` and `npm run dev` from this checkout. The regular game lives at `/` and the Ramp guest edition at `/ramp/`. Open either path on the URL printed by Vite.
 
-For private development, clone the companion repository as `../skate20XX-dlc` and run `npm run dev:dlc` from the game checkout. `npm run test:dlc` checks the combined game and `npm run build:dlc` writes to `.local/dist-dlc/`. The public commands always build from this repository alone. Set `SKATE_DLC_DIR` to use a private checkout at another location.
+Run `npm run build` to produce both pages in `dist/`, the assets directory used by Cloudflare. The guest roster, deck and posters are in `editions/ramp/` and load only on the guest path. Use `npm run preview` to try the production build locally and `npm run test:ramp` to check the guest edition.
+
+For the separate private DLC roster, clone the companion repository as `../skate20XX-dlc` and run `npm run dev:dlc`. `npm run test:dlc` checks that roster and `npm run build:dlc` writes to `.local/dist-dlc/`. Set `SKATE_DLC_DIR` to use a private checkout at another location.
 
 Use **Course** on the start or pause screen to select **New York City** or **Classic downhill**. Changing courses starts a fresh run. A link ending in `?course=nyc` opens the city directly.
-
-The optional Ramp build uses the `editions/ramp` pack from the companion repository. Run `npm run preview:ramp` and open `http://127.0.0.1:8787/ramp/` for the guest edition. The regular game is at `/` on the same server. Run `npm run test:ramp` for the guest checks. The pack’s README includes hosting instructions.
 
 Switching tabs or losing window focus pauses the game and clears held keys.
 
