@@ -44,8 +44,12 @@ export function placeScenery(object: THREE.Object3D, x: number, along: number, c
     const root=new THREE.Group();
     root.position.set(x-baseX,floor-baseHeight,-along);root.quaternion.copy(rotation);
     object.position.y=-Math.max(0,bounds.min.y);root.add(object);
-    const pad=new THREE.Mesh(new THREE.BoxGeometry(bounds.max.x-bounds.min.x+margin*2,depth,bounds.max.z-bounds.min.z+margin*2),foundationMaterial);
-    pad.position.set((bounds.min.x+bounds.max.x)/2,-depth/2,(bounds.min.z+bounds.max.z)/2); pad.receiveShadow=true; root.add(pad);
+    // A triangular street parcel carries its own foundation footprint in model coordinates.
+    const footprint=object.userData.padGeometry as THREE.BufferGeometry|undefined;
+    const pad=new THREE.Mesh(footprint ?? new THREE.BoxGeometry(bounds.max.x-bounds.min.x+margin*2,depth,bounds.max.z-bounds.min.z+margin*2),foundationMaterial);
+    if(footprint)pad.scale.set(object.scale.x,depth,object.scale.z);
+    else pad.position.set((bounds.min.x+bounds.max.x)/2,0,(bounds.min.z+bounds.max.z)/2);
+    pad.position.y=-depth/2;pad.receiveShadow=true;root.add(pad);
     root.userData.support='level-pad'; root.userData.padDepth=depth;
     return root;
   }

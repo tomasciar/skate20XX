@@ -5,6 +5,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import {populateDistrict} from '../src/world/environments/districts.ts';
 import {populateNewYork,cityEncounters} from '../src/world/environments/newYork.ts';
 import {districtAt,DISTRICTS,seededRandom,CHUNK_LENGTH} from '../src/world/planning/generation.ts';
+import {makeFlatironBuilding} from '../src/world/props/flatironBuilding.ts';
+import {placeScenery} from '../src/world/props/placement.ts';
 import {makeCityBuilding,makeCityHydrant,makeCityBin,makeParkingMeter} from '../src/world/props/city.ts';
 import {bakeSceneryCollision} from '../src/world/physics/collision.ts';
 import {createRamp,RAMP} from '../src/world/ramp.ts';
@@ -155,6 +157,46 @@ test('New York landmarks leave the sidewalk and reserved skate lines clear acros
   }
   assert.deepEqual(seen,landmarks);
   assert.equal(atlasMaterials.size,1,'the landmark elevations and street lettering must share one material');
+});
+
+test('23rd Street frames the approach after the train and keeps both skate lines clear',()=>{
+  const landmarks=new Set(['nyc-flatiron-building','nyc-flatiron-north-plaza','nyc-fifth-avenue-clock','madison-square-park','seward-monument']);
+  const seen=new Map<string,THREE.Box3>();
+  for(const index of [0,1,12,13]) {
+    const skate=cityEncounters(index,[])[0]!;
+    const start=index*CHUNK_LENGTH;
+    const exclusions=index===0?[{minX:-60,maxX:60,start:44.5,end:51.5}]:[];
+    for(const _ of populateNewYork({district:'city',index,entering:index===0,rng:seededRandom(index+37),exclusions,
+      plant:(object,x,along,yaw=0)=>{
+        if(!landmarks.has(object.name))return;
+        assert.ok(!seen.has(object.name),'the landmark must only appear on the opening blocks');
+        object.position.set(x,0,-(start+along));object.rotation.y=yaw;
+        const bounds=new THREE.Box3().setFromObject(object,true);seen.set(object.name,bounds);
+        assert.ok(bounds.min.x>11.6 || bounds.max.x< -11.6,'leave the through sidewalk open');
+        assert.ok(bounds.max.x<skate.x-skate.width/2 || bounds.min.x>skate.x+skate.width/2 ||
+          -bounds.min.z<start+skate.along-skate.length/2 || -bounds.max.z>start+skate.along+skate.length/2);
+      }})){void _;}
+  }
+  assert.equal(seen.size,landmarks.size);
+  const building=seen.get('nyc-flatiron-building')!,park=seen.get('madison-square-park')!;
+  assert.ok(building.max.x<0 && park.min.x>0 && park.max.z< -51.5);
+  assert.ok(seen.get('nyc-flatiron-north-plaza')!.max.z>building.max.z,'the plaza faces the prow on approach');
+  const statue=seen.get('seward-monument')!.getCenter(new THREE.Vector3());
+  assert.ok(statue.x>park.min.x && statue.x<park.max.x && statue.z>park.min.z && statue.z<park.max.z);
+});
+
+test('the Flatiron foundation follows the triangular lot after scenery scaling',()=>{
+  const building=makeFlatironBuilding();building.scale.set(.91,1,.97);
+  const root=placeScenery(building,0,0,0,0,0,0,0,()=>0);
+  root.updateMatrixWorld(true);
+  const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));
+  const hit=(x:number,z:number)=>{
+    ray.ray.origin.copy(root.localToWorld(new THREE.Vector3(x*building.scale.x,.04,z*building.scale.z)));
+    return ray.intersectObjects(root.children.filter(child=>child!==building)).length>0;
+  };
+  assert.ok(hit(-7,10),'the curb reaches the narrow end of the lot');
+  assert.ok(hit(6,-12),'the wide end supports the building');
+  assert.ok(!hit(5,9),'the open side of the Broadway diagonal is clear');
 });
 
 test('the New York opening drops to the avenue and passes under the elevated train in both riding modes',async()=>{

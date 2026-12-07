@@ -3,6 +3,9 @@ import {createLayoutContext,facing} from './layout.ts';
 import type {DistrictContext} from './layout.ts';
 import {makeCityTower,makeTenement} from '../props/newYorkBlocks.ts';
 import {makeCastIronLoft,makeCinema,makeClockTower,makeHandballCourt,makeNewsstand,makeProduceMarket} from '../props/newYorkLandmarks.ts';
+import {makeFlatironBuilding} from '../props/flatironBuilding.ts';
+import {makeFlatironNorthPlaza,makeFifthAvenueClock} from '../props/flatironStreet.ts';
+import {makeMadisonSquarePark,makeSewardMonument} from '../props/madisonSquarePark.ts';
 import {rooftopBillboard} from '../props/editionBillboard.ts';
 import {makeFoodCart,makeSignal,makeTaxi} from '../props/newYorkTransit.ts';
 import {makeCar} from '../props/vehicles.ts';
@@ -49,14 +52,26 @@ function streetFront(index:number,side:number,lot:number,cell:number,rng:()=>num
 export function* populateNewYork(context:DistrictContext) {
   const {index,rng}=context;
   const layout=createLayoutContext(context);
+  // The elevated crossing opens onto 23rd Street. Leave the two consecutive
+  // west-side frontages together so the building can face uphill along Broadway.
+  if(index===0) {
+    layout.place(makeMadisonSquarePark,27.4,62.2,-1.88,10);
+    layout.place(makeSewardMonument,27.1,62.3,-1.88,1.5);
+  }
+  if(index===1) {
+    layout.place(makeFlatironBuilding,-33.8,24,1.14,18);
+    layout.place(makeFlatironNorthPlaza,-23.6,4.5,.34,6.5);
+    layout.place(makeFifthAvenueClock,-14.55,8.4,.24,1);
+  }
   for(const side of [-1,1]) {
     // Alternating streetwall, mid-block lofts, and a staggered skyline frame the downhill view.
     // Each row has its own setback so reserved skate lines can pass between them.
     for(let lot=0;lot<3;lot++) {
-      const along=10+lot*22+(rng()-.5)*2;
+      const along=index===1 && side>0 && lot===0 ? 12.5 : 10+lot*22+(rng()-.5)*2;
       const cell=mod(index+lot+(side<0?1:3),4);
       const office=index>1 && mod(index+side,5)===0 && lot!==1;
       const setback=(side===plazaSide(index)?33:23)+(office?3:0)+rng()*2;
+      if(index===1 && side<0 && lot<2)continue;
       layout.place(()=>streetFront(index,side,lot,cell,rng,office),
         side*setback,along,facing(side),office?14:10.8);
     }
@@ -80,7 +95,7 @@ export function* populateNewYork(context:DistrictContext) {
       const car=mod(index+side,3)!==0?makeTaxi():makeCar(rng);
       car.userData.placement='slope';return car;
     },side*13.5,side>0?26:16,side>0?0:Math.PI,2.5);
-    layout.place(()=>makeSignal(mod(index,3)),side*12.1,64,side>0?Math.PI:0,.95);
+    layout.place(()=>makeSignal(mod(index,3),index===0?(side<0?'fifth':'broadway'):undefined),side*12.1,64,side>0?Math.PI:0,.95);
     layout.place(makeCityHydrant,side*12.1,7,0,.5);
     const streetFurniture=[makeBench,makeFoodCart,makeNewsstand,makeBench] as const;
     layout.place(streetFurniture[mod(index+side,4)]!,side*14.3,44,facing(side),2.35);
