@@ -7,6 +7,8 @@ import { loadRideMode, saveRideMode } from '../src/mode.ts';
 import { createTimeTrial } from '../src/timeTrial.ts';
 import * as THREE from 'three';
 import { rooftopBillboard } from '../src/world/props/editionBillboard.ts';
+import { batchChunk } from '../src/world/rendering/batching.ts';
+import { createWorldAppearance } from '../src/world/rendering/appearance.ts';
 import { createSkaterVisual } from '../src/player/visuals/skaterVisual.ts';
 import { characterPalette } from '../src/player/characters/catalog.ts';
 
@@ -51,10 +53,22 @@ test('the rooftop rotation reuses three weatherproof posters as blocks stream pa
   const posters = Array.from({length:6}, (_, i) => {
     const sign = rooftopBillboard(i);
     assert.equal(sign.userData.collision, false);
-    const panel = sign.children.find(child => child instanceof THREE.Mesh && child.material.map) as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;
+    const panel = sign.children.find(child => child instanceof THREE.Mesh && child.material.map) as THREE.Mesh<THREE.BoxGeometry,THREE.MeshBasicMaterial>;
     assert.ok(panel);
     assert.equal(panel.material.map!.colorSpace, THREE.SRGBColorSpace);
+    assert.equal(panel.material.map!.generateMipmaps, true);
+    assert.equal(panel.material.map!.minFilter, THREE.LinearMipmapLinearFilter);
     assert.equal(panel.material.userData.surface, 'obstacle');
+    // A second, almost coplanar front underneath the print aliases into the same depth samples on approach.
+    const appearance = createWorldAppearance();
+    for (const _step of batchChunk(sign, appearance)) {}
+    for (const season of ['summer', 'winter'] as const) {
+      appearance.setSeason(season, sign);
+      const ray = new THREE.Raycaster(new THREE.Vector3(2, 3.7, 220), new THREE.Vector3(0, 0, -1));
+      const hits = ray.intersectObject(sign);
+      assert.equal(hits.length, 1);
+      assert.equal((hits[0].object as THREE.Mesh).material, panel.material);
+    }
     return panel.material;
   });
   assert.equal(new Set(posters).size, 3);
