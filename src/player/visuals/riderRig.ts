@@ -1,4 +1,5 @@
 import {rigTraits} from '../characters/traits.ts';
+import {gameEdition} from '../../gameEdition.ts';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {FOOT_Y,RIDER} from '../dimensions.ts';
@@ -85,7 +86,8 @@ export function createRiderRig(initialCharacter:CharacterId,accent:THREE.Materia
     sleeveSurface.color.setHex(palette.sleeves);
     const traits=rigTraits(character);
     shoulderSurface.color.setHex(traits.shirtShoulders?palette.shirt:palette.sleeves);
-    shoes.color.setHex(palette.shoes);gloves.color.setHex(palette.gloves);kneeSurface.color.setHex(palette.knees);
+    shoes.color.setHex(mode==='snowboard' ? gameEdition.bootLeather ?? palette.shoes : palette.shoes);
+    gloves.color.setHex(palette.gloves);kneeSurface.color.setHex(palette.knees);
     sole.color.setHex(traits.sole);
   }
   return {rider,hips,pelvis,hipDetails,torso,chest,head,arms,legs,updateAppearance};

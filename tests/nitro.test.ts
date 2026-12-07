@@ -12,6 +12,7 @@ import type {RampWorld} from '../src/world/ramp.ts';
 import {GRIND_HEIGHT} from '../src/player/dimensions.ts';
 import {createParticles} from '../src/render/particles.ts';
 import {createNitroEffects} from '../src/render/nitroEffects.ts';
+import {boostColors} from '../src/gameColors.ts';
 
 const dt=1/120,idle:PlayerIntent={grabModifier:false,grabDX:0,grabDY:0,push:0,steer:0,crouch:false,crouchHold:0,wantOllie:false,olliePower:0,reset:false,flickDX:0,flickDY:0,flickReady:false};
 
@@ -187,7 +188,13 @@ test('nitro visuals emit into a bounded pool, fade out, and stop on crash or res
   for(let i=0;i<60;i++){effects.update(1/60,state,at,velocity,up,forward,forward);particles.update(1/60,800,62);}
   assert.ok(effects.strength>.99);assert.ok(particles.live>0 && particles.live<=128);
   const colors=particles.points.geometry.getAttribute('color');
-  assert.ok(colors.getZ(0)>colors.getX(0),'regular nitro has a cyan wake');
+  const wake=new THREE.Vector3(),expected=new THREE.Color();
+  for(const hex of [boostColors.trail,boostColors.core]) {
+    expected.setHex(hex);
+    const direction=new THREE.Vector3(expected.r,expected.g,expected.b).normalize();
+    assert.ok(Array.from({length:colors.count},(_,i)=>i).some(i=>
+      wake.fromBufferAttribute(colors,i).normalize().distanceTo(direction)<1e-5),'both edition wake colours reach the particle pool');
+  }
   for(let i=0;i<120;i++){effects.update(1/60,state,at,velocity,up,forward,forward,true);particles.update(1/60,800,62);}
   assert.equal(effects.strength,0);assert.equal(particles.live,0);
   effects.update(.05,state,at,velocity,up,forward,forward);particles.update(.01,800,62);

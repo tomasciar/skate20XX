@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {boostColors} from '../../gameColors.ts';
 
 export const START_PLATFORM={height:17,width:7,back:-4,front:10,
   /** Allow a full ollie off the introductory drop while keeping later hard landings unchanged. */
@@ -9,8 +10,10 @@ export const START_BOOST={along:42,length:36,width:2.8,x:4.8,speed:53.6448} as c
 const top=new THREE.MeshStandardMaterial({color:0x29343f,roughness:0.95});
 const frame=new THREE.MeshStandardMaterial({color:0xe5683e,roughness:0.65,metalness:0.15});
 const paint=new THREE.MeshStandardMaterial({color:0xffd35a,roughness:0.6});
-const boostPaint=new THREE.MeshStandardMaterial({color:0xb5f542,roughness:0.75,emissive:0xb5f542,emissiveIntensity:0.06});
+const boostPaint=new THREE.MeshStandardMaterial({color:boostColors.paint,roughness:0.75,emissive:boostColors.paint,emissiveIntensity:0.06});
 boostPaint.userData.surface='obstacle';boostPaint.polygonOffset=true;boostPaint.polygonOffsetFactor=-1;boostPaint.polygonOffsetUnits=-2;
+const boostArrow=new THREE.MeshStandardMaterial({color:boostColors.core,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+boostArrow.userData.surface='obstacle';
 const arrowShape=new THREE.Shape();
 arrowShape.moveTo(0,0.75);arrowShape.lineTo(-0.5,0);arrowShape.lineTo(-0.17,0);
 arrowShape.lineTo(-0.17,-0.65);arrowShape.lineTo(0.17,-0.65);arrowShape.lineTo(0.17,0);
@@ -57,7 +60,7 @@ export function makeBoostPad(width:number,length:number) {
   const base=new THREE.Mesh(new THREE.BoxGeometry(width,0.004,length),boostPaint);
   base.position.y=0.002;root.add(base);
   for(let along=-length/2+3;along<length/2;along+=5) {
-    const marking=arrow(top);marking.scale.setScalar(1.7);marking.position.set(0,0.006,-along);root.add(marking);
+    const marking=arrow(boostArrow);marking.scale.setScalar(1.7);marking.position.set(0,0.006,-along);root.add(marking);
   }
   return root;
 }

@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import {boostColors} from '../gameColors.ts';
 import type {NitroState} from '../player/movement/nitro.ts';
 import {nitroHeading} from '../player/movement/nitro.ts';
 import type {createParticles,ParticleStyle} from './particles.ts';
 
-const TRAIL:ParticleStyle={color:0x20cfff,size:.3,life:.28,drag:.8,grow:.2,opacity:.8,glow:true};
-const CORE:ParticleStyle={color:0xc5faff,size:.13,life:.18,drag:.6,grow:.1,opacity:1,glow:true};
+const TRAIL:ParticleStyle={color:boostColors.trail,size:.3,life:.28,drag:.8,grow:.2,opacity:.8,glow:true};
+const CORE:ParticleStyle={color:boostColors.core,size:.13,life:.18,drag:.6,grow:.1,opacity:1,glow:true};
 
 /** Uses the existing fixed particle pool; no extra draw calls or per-frame objects. */
 export function createNitroEffects(particles:ReturnType<typeof createParticles>) {
